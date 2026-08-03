@@ -1,12 +1,12 @@
-#INCLUDE 'Totvs.ch'
-#INCLUDE 'ParmType.ch'
-#INCLUDE "ParmTypeCH.ch"
+#include 'tlpp-core.th'
+#include 'totvs.ch'
+#include 'fwmvcdef.ch'
 
 //-------------------------------------------------------------------------------------------------
 /*/{Protheus.doc} CXPergunte
 @autor			Cirilo Rocha
 @since			30/09/2025
-@version		1.40 (10/05/2026)
+@version		1.41 (03/08/2026)
 @url			https://github.com/cirilorocha/CXPergunte
 @description	Função para substituição da função padrão Pergunte(), usa exatamente os mesmos 
 					parâmetros, e aceita as perguntas passadas como array no 7ª parâmetro.
@@ -38,14 +38,14 @@
 
 //                03                     07 08 09 11  12              14    17            18   22  24     29     34     38      41
 //                Descrição              Tp Tm Dc GCS Validacao       D1    Cnt1          D2  Cnt2 D3     D4     D5     F3      Hlp
-//aAdd(aPergs,{,,'Filiais ?'		,,,,'C',90,0,,'R','NaoVazio()'	,,'',,,'RA_FILIAL'	,,'',,,'',,'',,,,,'',,,,,'',,,,'XM0',,,'.RHFILIAL.'})	//RANGE
+//aAdd(aPergs,{,,'Filiais ?'		,,,,'C',90,0,,'R','NaoVazio()'	,'cFiliais','',,,'RA_FILIAL'	,,'',,,'',,'',,,,,'',,,,,'',,,,'XM0',,,'.RHFILIAL.'})	//RANGE
 //aAdd(aPergs,{,,'Linha Produção ?'	,,,,'C',02,0,,'G','NaoVazio().And.ExistCpo("ZD0")'	,'cCodPla','',,,''	,,'',,,'',,'',,,,,'',,,,,'',,,,'ZD0',,,})
-//aAdd(aPergs,{,,'Admissão de ?'	,,,,'D',08,0,,'G',{|| sfVld() }	,,'',,,''			,,'',,,  ,,'',,,,,'',,,,,'',,,,'','',,,{'EXEMPLO DE HELP'}})
-//aAdd(aPergs,{,,'Admissão até ?'	,,,,'D',08,0,,'G',''			,,'',,,''			,,'',,,  ,,'',,,,,'',,,,,'',,,,'','',,,'.RHDTADMAT.'})
-//aAdd(aPergs,{,,'Situações ?'		,,,,'C',05,0,,'G','fSituacao()' ,,'',,,' ADFT'		,,'',,,  ,,'',,,,,'',,,,,'',,,,'','',,,'.RHSITUA.'})
-//aAdd(aPergs,{,,'Categorias ?'		,,,,'C',15,0,,'G','fcategoria()',,'',,,'ACDEGHIMPST',,'',,,  ,,'',,,,,'',,,,,'',,,,'','',,,'.RHCATEG.'})
-//aAdd(aPergs,{,,'Informações De ?'	,,,,'N',01,0,3,'C',''			,,'Ass Médica',,,,,'Ass Odontológica',,,,,'Ambas',,,,,'',,,,,'',,,,,,,,''})	//COMBO
-//aAdd(aPergs,{,,'Arquivo'			,,,,'C',100,0,,'F','U_VLd1()'	,,GETF_LOCALHARD,,,''			,,'*.csv',,,  ,,'C:\Protheus\',,,,,.T.,,,,,.F.,,,,'','',,{'HELP DO CAMPO'}})
+//aAdd(aPergs,{,,'Admissão de ?'	,,,,'D',08,0,,'G',{|| sfVld() }	,'dDtAdmDe','',,,''			,,'',,,  ,,'',,,,,'',,,,,'',,,,'','',,,{'EXEMPLO DE HELP'}})
+//aAdd(aPergs,{,,'Admissão até ?'	,,,,'D',08,0,,'G',''			,'dDtAdmAte','',,,''			,,'',,,  ,,'',,,,,'',,,,,'',,,,'','',,,'.RHDTADMAT.'})
+//aAdd(aPergs,{,,'Situações ?'		,,,,'C',05,0,,'G','fSituacao()' ,'cSituacoes','',,,' ADFT'		,,'',,,  ,,'',,,,,'',,,,,'',,,,'','',,,'.RHSITUA.'})
+//aAdd(aPergs,{,,'Categorias ?'		,,,,'C',15,0,,'G','fcategoria()','cCategorias','',,,'ACDEGHIMPST',,'',,,  ,,'',,,,,'',,,,,'',,,,'','',,,'.RHCATEG.'})
+//aAdd(aPergs,{,,'Informações De ?'	,,,,'N',01,0,3,'C',''			,'nInfo','Ass Médica',,,,,'Ass Odontológica',,,,,'Ambas',,,,,'',,,,,'',,,,,,,,''})	//COMBO
+//aAdd(aPergs,{,,'Arquivo'			,,,,'C',100,0,,'F','U_VLd1()'	,'cArqCSV',GETF_LOCALHARD,,,''			,,'*.csv',,,  ,,'C:\Protheus\',,,,,.T.,,,,,.F.,,,,'','',,{'HELP DO CAMPO'}})
 
 //-- Posiçõs aPergs, segue a ordem dos campos do SX1, compatibilidade com arrays já usados atualmente
 Static nX1_GRUPO	:=	01	;	Static nX1_ORDEM	:=	02
@@ -65,9 +65,9 @@ Static nX1_PICTURE	:=	42
 #Define _LINHA_			StrZero(ProcLine(),5)
 #Define _MsgLinha_		_NomeProg_+'('+_LINHA_+')'
 
-#Define _nIncLin		16
-#Define _nEspIco		04
-#Define _nTamCh			04
+#Define _nIncLin_		16
+#Define _nEspIco_		04
+#Define _nTamCh_		04
 
 #xTranslate _FieldGet(<cCampo>) => ;
 	FieldGet(FieldPos(<cCampo>))
@@ -77,7 +77,7 @@ Static nX1_PICTURE	:=	42
 	[ MESSAGE <message> ] ;
 	=> ;
 	If (ValType(<varname>) == 'U' ) ;;
-		UserException(PT_STR0001+<"param">+PT_STR0002+<"varname">+" erro, é obrigatório e está NULL. " [ MESSAGE <message> ]) ;;
+		UserException("argumento #"+<"param">+", parâmetro "+<"varname">+" erro, é obrigatório e está NULL. " [ MESSAGE <message> ]) ;;
 	EndIf
 
 //-------------------------------------------------------------------------------------------------
@@ -268,7 +268,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 		oDlgModal	:= FWDialogModal():New()
 		oDlgModal:SetEscClose(.T.)
 		oDlgModal:setTitle(ucTitle)
-		nAlt	:= Len(aPergs)*_nIncLin+60+IIf(lHasHelp,45,00)
+		nAlt	:= Len(aPergs)*_nIncLin_+60+IIf(lHasHelp,45,00)
 		nAlt	:= Min(nAlt,270)
 		oDlgModal:setSize(nAlt,270)
 		oDlgModal:createDialog()
@@ -344,8 +344,9 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			uF3		:= If(nX1_F3     	> nLenPergs,'',aPergs[nX,nX1_F3])
 			uHelp   := If(nX1_HELP	 	> nLenPergs,'',aPergs[nX,nX1_HELP])
 			cPict   := If(nX1_PICTURE	> nLenPergs,'',AllTrim(aPergs[nX,nX1_PICTURE]))
-			If 	Empty(cPict) .And. ;
-				cTipo == 'N'
+			If 		Empty(cPict) 	;
+			.And.	cTipo == 'N'	;
+
 				cPict	:= sfMascNum(nTamanho,nDecimal)
 			EndIf
 			
@@ -373,11 +374,12 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 
 			//-- Ajustes no default e valores salvos inválidos ----------------
 			If cGSC == 'C'
-				If 	&(aVarAux[nX][1]) > Len(__aCombos[nX][nLang]) .Or. ;
-					&(aVarAux[nX][1]) < 1
+				If 		&(aVarAux[nX][1]) > Len(__aCombos[nX][nLang])	;
+				.Or.	&(aVarAux[nX][1]) < 1							;
 
-					If 	nPresel > Len(__aCombos[nX][nLang]) .Or. ;
-						nPresel < 1
+					If 		nPresel > Len(__aCombos[nX][nLang])			;
+					.Or.	nPresel < 1									;
+
 						nPresel	:= 1
 					EndIf
 					&(aVarAux[nX][1])	:= nPresel
@@ -388,30 +390,34 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			nLrgMax	:= IIf(lBreakLine,230,130)
 			nLarg	:= 0
 			Do Case
-				Case cTipo == 'D'	; nLarg	:= 10 + _nEspIco
-				Case cGSC  == 'C'	; aEval(__aCombos[nX][nLang],{|x| nLarg := Max(Len(x),nLarg)  }) ;; nLarg += _nEspIco	//-- Espaço para o maior texto do combo
-				Case cTipo == 'N'	; nLarg	:= ( Len(Transform(0,cPict)) ) + _nEspIco				//-- Ajusta tamanho com a picture
+				Case cTipo == 'D'	; nLarg	:= 10 + _nEspIco_
+				Case cGSC  == 'C'	; aEval(__aCombos[nX][nLang],{|x| nLarg := Max(Len(x),nLarg)  }) ; nLarg += _nEspIco_	//-- Espaço para o maior texto do combo
+				Case cTipo == 'N'	; nLarg	:= ( Len(Transform(0,cPict)) ) + _nEspIco_				//-- Ajusta tamanho com a picture
 				Case cTipo == 'C'	; nLarg	:= ( Len(Transform(Space(nTamanho),cPict)) )			//-- Ajusta tamanho com a picture
 				Otherwise			; nLarg	:= nTamanho
 			EndCase
-			nLarg	:= Min( ( nLarg * _nTamCh ) , nLrgMax )					//-- Limita o tamanho máximo do campo
-			If cGSC == 'F'	; nLarg -= ( _nEspIco * _nTamCh ) 	; EndIf		//-- Desconta o espaço do ícone
+			nLarg	:= Min( ( nLarg * _nTamCh_ ) , nLrgMax )										//-- Limita o tamanho máximo do campo
+			If cGSC == 'F'	; nLarg -= ( _nEspIco_ * _nTamCh_ ) 	; EndIf							//-- Desconta o espaço do ícone
 
 			//-- Montagem do Help ---------------------------------------------
 			Default uHelp	:= ''
 			If ValType(uHelp) == 'C'
-				If .Not. Empty(uHelp)
+				If .Not. Empty(uHelp)	;
+
 					uHlpTmp	:= Ap5GetHelp(uHelp)	//-- Busco o Help Padrão
-					If .Not. Empty(uHlpTmp)
+					If .Not. Empty(uHlpTmp)	;
+
 						uHelp	:= {uHlpTmp}
 					EndIf
 				EndIf
-				If 	Empty(uHelp) .Or. ;
-					ValType(uHelp) == 'C'
+				If 		Empty(uHelp) 			;
+				.Or.	ValType(uHelp) == 'C'	;
+
 					uHelp	:= {uHelp}
 				EndIf
 			EndIf
-			If cGSC == 'R'
+			If cGSC == 'R'		;
+
 				aAdd(uHelp,CRLF)
 				aAdd(uHelp,cHlpRange)
 			EndIf
@@ -423,10 +429,12 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			cVar 	:= aVarAux[nX][1]
 			cValid	:= ''
 			bValid	:= NIL
-			If ValType(uValid) == 'B'
+			If ValType(uValid) == 'B'	;
+
 				bValid	:= uValid
 				cValid	:= GetCbSource(bValid)
-			ElseIf .Not. Empty(uValid)
+			ElseIf .Not. Empty(uValid)	;
+
 				bValid	:= MontaBlock('{|u| '+uValid+' }')
 				cValid	:= uValid
 			EndIf
@@ -444,7 +452,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			nLrgMax	:= IIf(lBreakLine,230,100)
 			tSay():New( nLinha+003, 3, MontaBlock("{|| '" + aTxtPerg[nX][nLang] + "' }"),oPrg,,oFonte,,,,.T.,,,nLrgMax,,,,,,)
 			If lBreakLine	
-				nLinha	+= _nIncLin
+				nLinha	+= _nIncLin_
 				nCol	:= 003
 			Else			
 				nCol	:= nLrgMax+005
@@ -474,7 +482,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 				If nX == 1		;	oGet1	:= oGet		;	EndIf
 			EndIf
 			
-			nLinha	+= _nIncLin
+			nLinha	+= _nIncLin_
 		Next nX
 
 		//-- Montagem do quadro de help ---------------------------------------
@@ -502,8 +510,8 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 		EndIf
 	EndIf
 	
-	If 	lOK .Or. ;
-		.Not. ulAsk	//-- Apenas carrega perguntas
+	If 		lOK				;
+	.Or.	.Not. ulAsk		;	//-- Apenas carrega perguntas
 
 		//-- Salvo os valores atuais por causa da função VarUnref() que perde os valores
 		For nX := 1 to Len(aBkpVar)
@@ -524,11 +532,15 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 
 Return lOK
 
-/*=================================================================================================
-Autor		: Cirilo Rocha
-Data		: 05/05/2025
-Info		: Função para carregar as perguntas salvas no profile do usuário
-=================================================================================================*/
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfCarregaPerg
+@description	Função para carregar as perguntas salvas no profile do usuário
+@autor			Cirilo Rocha
+@since			05/05/2025
+-------------------------------------------------------------------------------------------------*/
 Static Function sfCarregaPerg(	cPerg	AS Character;	//01 cPerg
 							,	nQtPerg	AS Numeric	; 	//02 nQtPerg
 							)
@@ -555,11 +567,15 @@ Static Function sfCarregaPerg(	cPerg	AS Character;	//01 cPerg
 
 Return
 
-/*=================================================================================================
-Autor		: Cirilo Rocha
-Data		: 05/05/2025
-Info		: Função para salvar as perguntas no profile do usuário
-=================================================================================================*/
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfSalvaPerg
+@description	Função para salvar as perguntas no profile do usuário
+@autor			Cirilo Rocha
+@since			05/05/2025
+-------------------------------------------------------------------------------------------------*/
 Static Function sfSalvaPerg(cPerg	AS Character;	//01 cPerg
 						,	nPergs	AS Numeric	; 	//02 nQtPerg
 						)
@@ -586,11 +602,15 @@ Static Function sfSalvaPerg(cPerg	AS Character;	//01 cPerg
 
 Return
 
-/*=================================================================================================
-Autor		: Cirilo Rocha
-Data		: 05/05/2025
-Info		: Inicializa lista de variáveis principais e adicionais
-=================================================================================================*/
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfInitVar
+@description	Inicializa lista de variáveis principais e adicionais
+@autor			Cirilo Rocha
+@since			05/05/2025
+-------------------------------------------------------------------------------------------------*/
 Static Function sfInitVar(	aPergs	AS Array	;	//01 aPergs
 						,	aVarAux	AS Array	;	//02 aVarAux
 						,	aBkpVar	AS Array	;	//03 aBkpVar
@@ -620,13 +640,16 @@ Static Function sfInitVar(	aPergs	AS Array	;	//01 aPergs
 	//	cVar03	:= If(nX1_VAR03 > nLenPergs,'',AllTrim(aPergs[nX,nX1_VAR03]))	//-- Só vincula duas variáveis
 	//	cVar04	:= If(nX1_VAR04 > nLenPergs,'',AllTrim(aPergs[nX,nX1_VAR04]))
 	//	cVar05	:= If(nX1_VAR05 > nLenPergs,'',AllTrim(aPergs[nX,nX1_VAR05]))
-		If 	.Not. Empty(cVar01) .And. ;
-			.Not. ( cVar01 == cVar )
+		If 		.Not. Empty(cVar01) 		;
+		.And.	.Not. ( cVar01 == cVar )	;
+
 			aAdd(aTail(aVarAux),cVar01)
 			aAdd(aBkpVar,{cVar01, Iif(Type(cVar01)<>'U',&(cVar01),NIL) })	//-- Salva valores antes da abertura da tela, caso o usuário cancele restauro os valores
 		EndIf
-		If 	.Not. Empty(cVar02) .And. ;
-			.Not. ( cVar02 == cVar )
+		
+		If 		.Not. Empty(cVar02) 		;
+		.And.	.Not. ( cVar02 == cVar )	;
+
 			aAdd(aTail(aVarAux),cVar02)
 			aAdd(aBkpVar,{cVar02, Iif(Type(cVar02)<>'U',&(cVar02),NIL) })	//-- Salva valores antes da abertura da tela, caso o usuário cancele restauro os valores
 		EndIf
@@ -634,11 +657,15 @@ Static Function sfInitVar(	aPergs	AS Array	;	//01 aPergs
 
 Return
 
-/*=================================================================================================
-Autor		: Cirilo Rocha
-Data		: 05/05/2025
-Info		: Faz a verficação dos parâmetros carregados, tipo, tamanho, e inicializa se precisar
-=================================================================================================*/
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfProcParam
+@description	Faz a verficação dos parâmetros carregados, tipo, tamanho, e inicializa se precisar
+@autor			Cirilo Rocha
+@since			05/05/2025
+-------------------------------------------------------------------------------------------------*/
 Static Function sfProcParam(aPergs		AS Array	;	//01 aPergs
 						,	aVarAux		AS Array	;	//02 aVarAux
 						,	lUseProf	AS Logical	;	//03 lUseProf
@@ -677,9 +704,9 @@ Static Function sfProcParam(aPergs		AS Array	;	//01 aPergs
 		xValue	:= &(aVarAux[nX][1])
 		
 		//-- Inicializa valores ? se alterou de tamanho ou tipo
-		If 	cTipo <> ValType(xValue) .Or. ;
-			( cTipo == 'C' .And. Len(AllTrim(xValue)) > nTamanho ) .Or. ;
-			.Not. lUseProf
+		If 		cTipo <> ValType(xValue) 								;
+		.Or.	( cTipo == 'C' .And. Len(AllTrim(xValue)) > nTamanho ) 	;
+		.Or.	.Not. lUseProf											;
 
 			Do Case
 				Case cTipo == 'C'	; xValue := IIf(cGSC=='R',cCnt02,cCnt01)
@@ -697,12 +724,16 @@ Static Function sfProcParam(aPergs		AS Array	;	//01 aPergs
 
 Return
 
-/*=================================================================================================
-Autor		: Cirilo Rocha
-Data		: 14/06/2025
-Info		: Atualiza o conteúdo da variável de peguntas do tipo Range, baseado na função original
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} cNomePrograma
+@description	Atualiza o conteúdo da variável de peguntas do tipo Range, baseado na função original
 				[PONM110.PRW]. Ajustado para acrescentar ; se não tiver antes de adicionar
-=================================================================================================*/
+@autor			Cirilo Rocha
+@since			14/06/2025
+-------------------------------------------------------------------------------------------------*/
 Static Function fSetVar(u)
 	
 	//-- Declaração de Variáveis ----------------------------------------------
@@ -712,40 +743,44 @@ Static Function fSetVar(u)
 	Local cContAux	:= ''							AS Character
 	Local cAux		:= ''							AS Character
 	
-	Static nConts	:= 0							AS Numeric
+	Static _nConts	:= 0							AS Numeric
 	
 	//-------------------------------------------------------------------------
 	cAux	:= &cVar
 	nTam	:= Len(cAux)
 	If .Not. FwIsInCallStack("GetLKRet") //-- Quando chamado pelo F3 a função é executada 2X, por isso o controle é necessário
 		&cVar := Left(AllTrim(u) + Space(nTam), nTam)
-	ElseIf ++nConts  == 1
+	ElseIf ++_nConts  == 1
 		cAux	:= AllTrim(cAux)
-		If 	.Not. Empty(cAux) .And. ;	//-- Acrescento um ponto e vírgula se não tinha (DIGITADO PELO USUÁRIO)
-			Right(cAux,1) <> ';'
+		If 		.Not. Empty(cAux) 		;	//-- Acrescento um ponto e vírgula se não tinha (DIGITADO PELO USUÁRIO)
+		.And.	Right(cAux,1) <> ';'	;
 			
 			cAux += ';'
 		EndIf
 		&cVar	:= Left(cAux + AllTrim(u) + ";" + Space(nTam), nTam)
 	Else
-		nConts := 0
+		_nConts := 0
 	EndIf
 	
 Return &cVar
 
-/*=================================================================================================
-Autor		: Cirilo Rocha
-Data		: 05/05/2025
-Info		: Função para abrir tela de seleção de arquivos
-=================================================================================================*/
-Static Function sfSelArq(	nOpcoes		AS Numeric	;	//01 nOpcoes
-						,	cMascara	AS Character;	//02 cMascara
-						,	cDirInicial	AS Character;	//03 cDirInicial
-						,	lAbrir		AS Logical	;	//04 lAbrir
-						,	lServer		AS Logical	;	//05 lServer
-						,	cVar		AS Character; 	//06 cVar	
-						,	nPosVar		AS Numeric	;	//07 nPosVar
-						,	oGet		AS Object	;	//08 oGet
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfSelArq
+@description	Função para abrir tela de seleção de arquivos
+@autor			Cirilo Rocha
+@since			05/05/2025
+-------------------------------------------------------------------------------------------------*/
+Static Function sfSelArq(nOpcoes		AS Numeric	;	//01 nOpcoes
+						,cMascara		AS Character;	//02 cMascara
+						,cDirInicial	AS Character;	//03 cDirInicial
+						,lAbrir			AS Logical	;	//04 lAbrir
+						,lServer		AS Logical	;	//05 lServer
+						,cVar			AS Character; 	//06 cVar	
+						,nPosVar		AS Numeric	;	//07 nPosVar
+						,oGet			AS Object	;	//08 oGet
 						)							AS Logical
 
 	//-- Declaração de Variáveis ----------------------------------------------
@@ -776,8 +811,8 @@ Static Function sfSelArq(	nOpcoes		AS Numeric	;	//01 nOpcoes
 						)
 	
 	//-- Valida se o arquivo existe
-	If 	.Not. Empty(cRet) .And. ;
-		lAbrir
+	If 		.Not. Empty(cRet)		;
+	.And.	lAbrir					;
 		
 		If BitAnd(nOpcoes,GETF_RETDIRECTORY)
 			If .Not. ExistDir(cRet)
@@ -812,11 +847,15 @@ Static Function sfSelArq(	nOpcoes		AS Numeric	;	//01 nOpcoes
 
 Return lOK
 
-/*=================================================================================================
-Autor		: Cirilo Rocha
-Data		: 13/03/2020 [v3.1]
-Info		: Função para substituir o cGetFile padrão, de forma tratar a nova função tFileDialog 
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfGetFile
+@description	Função para substituir o cGetFile padrão, de forma tratar a nova função tFileDialog 
 				na release 25
+@autor			Cirilo Rocha
+@since			13/03/2020 [v3.1]
 /*========+===============+========================================================================
    Data   | Responsável   | Manutenção Efetuada
 ==========+===============+========================================================================
@@ -864,9 +903,9 @@ Static Function sfGetFile(	cMascara	AS Character;	//01 cMascara
 	If ExistDir(cDir)	;	cDirInicial	:= cDir		;	EndIf
 
 	//-------------------------------------------------------------------------
-	If  .Not. lServer .And. ;
-        (ValType(nOpcoes) == 'U' .Or. BitAnd(nOpcoes,GETF_NETWORKDRIVE) )
-		//GetRemoteType() <> REMOTE_HTML 	.And. ; //Não pode ser via webapp		//-- JÁ FUNCIONA NO WEBAPP
+	If  	.Not. lServer 	;
+	.And.	(ValType(nOpcoes) == 'U' .Or. BitAnd(nOpcoes,GETF_NETWORKDRIVE) )
+//	.And.	GetRemoteType() <> REMOTE_HTML 	; //Não pode ser via webapp		//-- JÁ FUNCIONA NO WEBAPP
 		
         If BitAnd(nOpcoes,GETF_RETDIRECTORY)
             cMascProc   := NIL
@@ -875,8 +914,8 @@ Static Function sfGetFile(	cMascara	AS Character;	//01 cMascara
             cMascProc	:= ''	//-- FAZ CONVERSÃO DO FORMATO DE MÁSCARA DO CGETFILE P/ TFILEDIALOG
 			//"All files (*.*) | All Text files (*.txt) "		tFileDialog
 			//*.txt|*.txt	cGetFile
-            If 	ValType(cMascara) == 'C' .And. ;
-				.Not. Empty(cMascara)
+            If 		ValType(cMascara) == 'C' 	;
+			.And.	.Not. Empty(cMascara)		;
 
                 aMasc		:= StrTokArr2(cMascara,'|')
                 For nX := 1 to Len(aMasc) Step 2
@@ -890,8 +929,9 @@ Static Function sfGetFile(	cMascara	AS Character;	//01 cMascara
 					If 		nX+1 <= Len(aMasc)			;	cTemp	:= '('+aMasc[nX+1]+')'
                     ElseIf 	.Not. ( '*.' $ cMascProc )	;	cTemp	:= '(*.*)'
                     EndIf
-					If 	.Not. Empty(cTemp) .And. ;
-						.Not. ( Right(cMascProc,Len(cTemp)) == cTemp )
+					
+					If 		.Not. Empty(cTemp) 								;
+					.And.	.Not. ( Right(cMascProc,Len(cTemp)) == cTemp )	;
 
 						cMascProc	+= ' '+cTemp
 					EndIf
@@ -913,9 +953,9 @@ Static Function sfGetFile(	cMascara	AS Character;	//01 cMascara
 							)
 
         If .Not. lKeepCase		;	cRet    := Lower(cRet)	;	EndIf
-        If  .Not. Empty(cRet) .And. ;
-            BitAnd(nOpcoes,GETF_RETDIRECTORY) .And. ;
-            .Not. (Right(cRet,1) $ '\/')
+        If  	.Not. Empty(cRet) 						;
+        .And.	BitAnd(nOpcoes,GETF_RETDIRECTORY)		;
+        .And.	.Not. (Right(cRet,1) $ '\/')			;
 
 			cRet	:= IIf(GetRemoteType() == REMOTE_QT_LINUX,'/','\')
         EndIf
@@ -943,11 +983,13 @@ Static Function sfGetFile(	cMascara	AS Character;	//01 cMascara
 				cRet	:= ''
 			EndIf		
 		ElseIf .Not. Empty(cRet)					//-- Arquivos
-			If Empty(cFile)
+			If Empty(cFile)			;
+
 				FwAlertError('Nenhum nome de arquivo informado.',_MsgLinha_)
 				cRet	:= ''
-			ElseIf 	lAbrir .And. ;
-					.Not. File(cRet)				//-- Valida se arquivo existe
+			ElseIf 	lAbrir			;
+			.And.	.Not. File(cRet);				//-- Valida se arquivo existe
+
 				FwAlertError('Arquivo informado '+cRet+' NÃO existe.',_MsgLinha_)
 				cRet	:= ''
 			EndIf
@@ -962,11 +1004,15 @@ Static Function sfGetFile(	cMascara	AS Character;	//01 cMascara
 
 Return cRet
 
-/*=================================================================================================
-Autor		: Cirilo Rocha
-Data		: 20/05/2024
-Info		: Monta máscara numérica
-=================================================================================================*/
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfMascNum
+@description	Monta máscara numérica
+@autor			Cirilo Rocha
+@since			20/05/2024
+-------------------------------------------------------------------------------------------------*/
 Static Function sfMascNum(	nTam	AS Numeric	;	//01 nTam
 						,	nDec	AS Numeric	;	//02 nDec
 						)							AS Character
@@ -985,15 +1031,20 @@ Static Function sfMascNum(	nTam	AS Numeric	;	//01 nTam
 
 Return cMascara
 
-/*=================================================================================================
-Autor		: Cirilo Rocha
-Data		: 13/06/2025
-Info		: Faz o parser dos parâmetros de usuário convertendo em comandos SQL ou ADPL, de modo
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} CXMakeExp
+@description	Faz o parser dos parâmetros de usuário convertendo em comandos SQL ou ADPL, de modo
 				análogo as funções padrão MakeSqlExpr() e MakeAdvplExpr()
-=================================================================================================*/
-User Function CXMakeExp(	aPergs	AS Array	;	//01 aPergs
-						,	lSQL	AS Logical	; 	//02 lSQL
-						)
+@autor			Cirilo Rocha
+@since			13/06/2025
+-------------------------------------------------------------------------------------------------*/
+User Function CXMakeExp(aPergs	AS Array	;	//01 aPergs
+					,	lSQL	AS Logical	; 	//02 lSQL
+					)
+
 	//-- Declaração de Variáveis ----------------------------------------------
 	Local aBetWeen									AS Array
 	Local aListIN									AS Array
@@ -1013,9 +1064,9 @@ User Function CXMakeExp(	aPergs	AS Array	;	//01 aPergs
 
 	//-------------------------------------------------------------------------
 	For nX := 1 to Len(aPergs)
-		If 	aPergs[nX,nX1_GSC] == 'R' .And. ;
-			Len(aPergs[nX]) >= nX1_CNT01 .And. ;
-			.Not. Empty(aPergs[nX][nX1_CNT01])
+		If 		aPergs[nX,nX1_GSC] == 'R' 			;
+		.And.	Len(aPergs[nX]) >= nX1_CNT01 		;
+		.And.	.Not. Empty(aPergs[nX][nX1_CNT01])	;
 
 			cCpo		:= RTrim(aPergs[nX][nX1_CNT01])
 			cVar		:= 'MV_PAR'+StrZero(nX,2)
@@ -1071,16 +1122,16 @@ User Function CXMakeExp(	aPergs	AS Array	;	//01 aPergs
 
 			//-- Preenche também as outras variáveis vinculadas
 			cVarAux	:= If(nX1_VAR01 > Len(aPergs[nX]),'',AllTrim(aPergs[nX,nX1_VAR01]))
-			If 	.Not. Empty(cVarAux) .And. ;
-				.Not. ( cVarAux == cVar )
+			If 		.Not. Empty(cVarAux)		;
+			.And.	.Not. ( cVarAux == cVar )	;
 				
 				&(cVarAux)	:= cExpressao
 			EndIf
 
 			//-- Preenche também as outras variáveis vinculadas
 			cVarAux	:= If(nX1_VAR02 > Len(aPergs[nX]),'',AllTrim(aPergs[nX,nX1_VAR02]))
-			If 	.Not. Empty(cVarAux) .And. ;
-				.Not. ( cVarAux == cVar )
+			If 		.Not. Empty(cVarAux) 		;
+			.And.	.Not. ( cVarAux == cVar )	;
 				
 				&(cVarAux)	:= cExpressao
 			EndIf
@@ -1089,13 +1140,16 @@ User Function CXMakeExp(	aPergs	AS Array	;	//01 aPergs
 
 Return
 
-/*=================================================================================================
-Autor		: Cirilo Rocha
-Data		: 13/06/2025
-Info		: Faz o parser dos parâmetros do tipo RANGE, convertendo em dois arrays, um para os
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfParserParam
+@description	Faz o parser dos parâmetros do tipo RANGE, convertendo em dois arrays, um para os
 				BetWeens e outro INs
-			Ex.: '000001-01'-'000004-09';000006;0000008-'000009-08';000010-000011;000012
-=================================================================================================*/
+				Ex.: '000001-01'-'000004-09';000006;0000008-'000009-08';000010-000011;000012
+@autor			Cirilo Rocha
+@since			13/06/2025
+-------------------------------------------------------------------------------------------------*/
 Static Function sfParserParam(	aPergs		AS Array	;	//01 aPergs
 							,	cVlrPar		AS Character;	//02 cVlrPar
 							,	aBetWeen	AS Array	;	//03 @aBetWeen
@@ -1118,8 +1172,8 @@ Static Function sfParserParam(	aPergs		AS Array	;	//01 aPergs
 	aBetWeen	:= {}
 	aListIN		:= {}
 
-	If 	.Not. Empty(cVlrPar) .And. ;	//-- Acrescento o fechamento, caso não tenha
-		Right(cVlrPar,1) <> ';'
+	If 		.Not. Empty(cVlrPar) 	;	//-- Acrescento o fechamento, caso não tenha
+	.And.	Right(cVlrPar,1) <> ';'	;
 
 		cVlrPar	+= ';'
 	EndIf
@@ -1149,6 +1203,9 @@ Static Function sfParserParam(	aPergs		AS Array	;	//01 aPergs
 	Next nX
 
 Return
+
+
+
 
 //-------------------------------------------------------------------------------------------------
 /*/{Protheus.doc} CXSetMVValue
