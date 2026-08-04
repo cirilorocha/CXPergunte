@@ -6,7 +6,7 @@
 /*/{Protheus.doc} CXPergunte
 @autor			Cirilo Rocha
 @since			30/09/2025
-@version		1.41 (03/08/2026)
+@version		1.42 (04/08/2026)
 @url			https://github.com/cirilorocha/CXPergunte
 @description	Função para substituição da função padrão Pergunte(), usa exatamente os mesmos 
 					parâmetros, e aceita as perguntas passadas como array no 7ª parâmetro.
@@ -977,12 +977,15 @@ Static Function sfGetFile(	cMascara	AS Character;	//01 cMascara
 	.And.	.Not. Empty(cRet)						;
 
 		SplitPath( cRet, @cDrive, @cDir, @cFile, @cExten )
-		If BitAnd(nOpcoes,GETF_RETDIRECTORY)		//-- Diretórios
-			If .Not. ExistDir(cRet)
+		If BitAnd(nOpcoes,GETF_RETDIRECTORY)		;	//-- Diretórios
+			
+			If .Not. ExistDir(cRet)		;
+
 				FwAlertError('Diretório informado '+cRet+' NÃO existe.',_MsgLinha_)
 				cRet	:= ''
 			EndIf		
-		ElseIf .Not. Empty(cRet)					//-- Arquivos
+		ElseIf .Not. Empty(cRet)					;	//-- Arquivos
+		
 			If Empty(cFile)			;
 
 				FwAlertError('Nenhum nome de arquivo informado.',_MsgLinha_)
@@ -997,9 +1000,13 @@ Static Function sfGetFile(	cMascara	AS Character;	//01 cMascara
 	EndIf
 
 	//-- Salva o diretório atual que o usuário utilizou -----------------------
-	If .Not. Empty(cRet)
+	If .Not. Empty(cRet)	;
+	
 		SplitPath( cRet,@cDrive,@cDir,/*@cFile*/,/*@cExt*/ )
-		fwWriteProfString(cSession,"CGETFILE",cDrive+cDir,.T.) //Guarda o diretório atual
+		If .Not. ( Upper(cDrive+cDir) == Upper(StrTran(GetTempPath(.T.,.T.),'//','/')) )	;	//-- Diretório temporário do webapp!
+
+			fwWriteProfString(cSession,"CGETFILE",cDrive+cDir,.T.) //-- Guarda o diretório atual
+		EndIf
 	EndIf
 
 Return cRet
