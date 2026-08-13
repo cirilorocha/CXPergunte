@@ -6,7 +6,7 @@
 /*/{Protheus.doc} CXPergunte
 @autor			Cirilo Rocha
 @since			30/09/2025
-@version		1.42 (04/08/2026)
+@version		1.43 (13/08/2026)
 @url			https://github.com/cirilorocha/CXPergunte
 @description	Função para substituição da função padrão Pergunte(), usa exatamente os mesmos 
 					parâmetros, e aceita as perguntas passadas como array no 7ª parâmetro.
@@ -247,7 +247,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 		
 		If lHasHelp
 			For nX := 1 to Len(aPergs)
-				uHelp	:= If(nX1_HELP > Len(aPergs),NIL,aPergs[nX,nX1_HELP])
+				uHelp	:= If(nX1_HELP > Len(aPergs[nX]),NIL,aPergs[nX,nX1_HELP])
 				If 	( ValType(uHelp) $ 'A/C' .And. .Not. Empty(uHelp) ) .Or. ;
 					aPergs[nX][nX1_GSC] == 'R'	//-- Range sempre tem help
 					
