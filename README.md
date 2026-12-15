@@ -58,7 +58,7 @@ O array `aPergs` segue a mesma estrutura do SX1, com 42 posições:
 - **[07]** - Tipo do campo (C/N/D/L)
 - **[08]** - Tamanho
 - **[09]** - Decimais (para numérico)
-- **[11]** - Tipo especial (G=Geral, C=Combo, R=Range, F=File)
+- **[11]** - Tipo especial (G=Geral, C=Combo, R=Range, F=File, S=Texto simples somente leitura)
 - **[12]** - Validação
 - **[38]** - Consulta F3
 - **[41]** - Help
@@ -169,10 +169,11 @@ Return
 ## 🎯 Tipos de Campo Suportados
 
 ### Campos Básicos
-- **'G'** - Campo geral (padrão)
-- **'C'** - Combo/múltipla escolha
-- **'R'** - Range (intervalos e listas)
-- **'F'** - Seleção de arquivo
+- **'G'** - Campo geral (padrão), permite edição normal.
+- **'C'** - Combo de opções predefinidas, com seleção única.
+- **'R'** - Range, permite informar intervalos e listas.
+- **'F'** - Seleção de arquivo ou diretório.
+- **'S'** - Texto simples somente para visualização. O campo é exibido sem permitir gravação/edição.
 
 ### Tipos de Dados
 - **'C'** - Caractere
@@ -422,3 +423,128 @@ Return
 Este software é fornecido "TAL COMO ESTÁ", sem garantia de qualquer tipo. Use por sua conta e risco.
 
 ---
+
+
+## 🆕 Melhorias e comportamentos adicionais
+
+### 1. Tipo especial 'S', texto simples somente leitura
+
+O tipo especial `S`, informado na posição **[11] (X1_GSC)**, apresenta o conteúdo como texto simples, sem permitir edição pelo usuário.
+
+```advpl
+// Campo de texto somente leitura
+aAdd(aPergs, {,,"Informação",,,,"C",60,0,,"S"})
+```
+
+Esse tipo também recebe tratamento específico no profile: perguntas `S` não são carregadas do perfil do usuário nem incluídas na gravação dos parâmetros. Assim, o conteúdo permanece destinado à exibição e não é persistido como parâmetro editável.
+
+### 2. F3 com seleção de múltiplas opções
+
+Além do combo padrão da pergunta, é possível configurar uma seleção múltipla acionada pela tecla/botão F3. Há duas formas de definir as opções.
+
+#### 2.1. Opções obtidas de um campo do dicionário
+
+Informe `COMBO` na posição **[38] (F3)**. A função utiliza as opções configuradas no combo do campo SX3 indicado na posição **[17] (X1_CNT01)**.
+
+```advpl
+// F3 baseado no combo do campo SX3
+aAdd(aPergs, {,,"Situações ?",,,,"C",20,0,,"G",,,,,,"A1_SITUAC"})
+aPergs[1][38] := "COMBO"
+```
+
+Ao acionar o F3, é apresentada uma tela de seleção múltipla com as opções do combo do dicionário. Os valores selecionados são convertidos para uma lista separada por ponto e vírgula (`;`) e retornam ao campo.
+
+#### 2.2. Opções informadas manualmente
+
+Informe as opções diretamente na posição **[38] (F3)**, utilizando o formato `chave=descrição` e separando cada opção por ponto e vírgula.
+
+Exemplo: `S=SIM;N=NÃO`.
+
+```advpl
+// F3 com opções definidas manualmente
+aAdd(aPergs, {,,"Ativo ?",,,,"C",10,0,,"G"})
+aPergs[1][38] := "S=SIM;N=NÃO"
+```
+
+A tela permite selecionar uma ou várias opções. O retorno é armazenado no parâmetro como uma lista separada por `;`, por exemplo:
+
+```advpl
+// Exemplo de retorno
+MV_PAR01 := "S;N"
+```
+
+A descrição apresentada na janela de seleção utiliza a descrição da pergunta no idioma ativo.
+
+### 3. Identificação das variáveis vinculadas
+
+Quando uma pergunta possui uma segunda variável vinculada pela posição **[18] (X1_VAR02)**, o nome dessa variável também é apresentado na identificação/ajuda do campo.
+
+A função continua permitindo a vinculação de até duas variáveis por pergunta:
+- Variável principal: `MV_PAR##`.
+- Primeira variável adicional: posição **[13] (X1_VAR01)**.
+- Segunda variável adicional: posição **[18] (X1_VAR02)**.
+
+As variáveis vinculadas são sincronizadas durante o uso da tela. A identificação adicional facilita reconhecer quais variáveis estão relacionadas ao parâmetro.
+
+### 4. Grupo de perguntas não obrigatório quando não há persistência em profile
+
+A identificação do grupo `cPerg` é necessária quando a função utiliza o profile do usuário (`lUseProf = .T.`), pois o grupo é utilizado para carregar e salvar os parâmetros.
+
+Quando `lUseProf = .F.`, a função não exige o preenchimento de `cPerg` exclusivamente para persistência, pois não haverá leitura ou gravação de parâmetros no profile.
+
+```advpl
+// Array sem grupo SX1, sem utilização do profile
+If U_CXPergunte("", .T., "Parâmetros", ,,.F., aPergs)
+    // Processamento
+EndIf
+```
+
+### 5. Outros tratamentos identificados no fonte
+
+Além das melhorias acima, o fonte implementa os seguintes comportamentos que não estavam descritos ou estavam documentados apenas parcialmente:
+
+- **Ajuste de tamanho pelo SXG**: quando a pergunta informa um grupo de campos SXG válido na posição **[40]**, o tamanho do campo é atualizado conforme a definição do grupo.
+- **Máscara numérica automática**: quando um campo numérico não possui picture definida na posição **[42]**, a função monta uma máscara considerando tamanho e casas decimais.
+- **Idioma com fallback**: descrições de perguntas e opções de combo em espanhol ou inglês, quando não preenchidas, utilizam o texto em português.
+- **Validação de valores salvos de combo**: se o valor carregado do profile não corresponder a uma opção existente, a função utiliza a opção predefinida válida ou a primeira opção.
+- **Largura dinâmica dos campos**: a largura é calculada com base no tipo, picture e/ou maior descrição das opções, respeitando limites de layout.
+- **Help contextual por pergunta**: o painel de ajuda acompanha o campo em foco. O help pode ser informado como texto, array ou referência ao help padrão do sistema. Perguntas do tipo Range recebem também as instruções de preenchimento.
+- **Validação após seleção de arquivo**: o retorno do seletor é submetido à validação configurada para a pergunta. Se a validação falhar, o valor anterior é restaurado.
+- **Proteção dos valores ao desfazer vínculos**: antes de executar `VarUnref()`, os valores das variáveis são preservados e restaurados, inclusive no cancelamento da tela.
+- **Compatibilidade com SmartClient WebApp**: o seletor de arquivos possui tratamento específico para `tFileDialog`, validação de arquivos/diretórios e persistência do último diretório utilizado.
+- **Compatibilidade com release 25 no seletor**: a função `sfGetFile()` utiliza `tFileDialog()` quando aplicável e mantém alternativa com `cGetFile()`.
+- **Função `CXSetMVValue()`**: permite atribuir valor a uma variável de parâmetro e atualizar o profile associado, reaproveitando a estrutura de perguntas da `CXPergunte()`.
+
+### 6. CXSetMVValue, atualização de parâmetro
+
+A função `U_CXSetMVValue()` permite atualizar uma variável vinculada a uma pergunta e persistir os parâmetros no profile do usuário.
+
+#### Sintaxe
+
+```advpl
+U_CXSetMVValue(aPergs, cVar, uValue, cPerg)
+```
+
+#### Parâmetros
+
+- `aPergs` (Array): array de perguntas compatível com a estrutura SX1.
+- `cVar` (Character): nome da variável que receberá o novo valor.
+- `uValue` (Variant): valor a ser atribuído.
+- `cPerg` (Character): grupo de perguntas. Quando o grupo estiver informado na primeira pergunta do array, ele é utilizado automaticamente.
+
+#### Exemplo
+
+```advpl
+// Atualiza a variável e persiste os parâmetros no profile
+U_CXSetMVValue(aPergs, "MV_PAR01", "01", "TESTE01")
+```
+
+A função preserva as variáveis públicas do ambiente durante o processamento, carrega os valores existentes no profile, aplica os tratamentos de tipo e vínculo, atribui o novo valor e salva novamente os parâmetros.
+
+### 7. Observações sobre o uso do profile
+
+- `lUseProf = .T.`: carrega e salva os parâmetros no profile do usuário. É o comportamento padrão.
+- `lUseProf = .F.`: não carrega nem salva parâmetros no profile e não exige grupo `cPerg` apenas para essa finalidade.
+- Perguntas com tipo especial `S` são excluídas da leitura e gravação do profile.
+- O parâmetro `lUseProf` é independente de `ulAsk`. O parâmetro `ulAsk` controla a exibição da tela; `lUseProf` controla a persistência dos valores.
+

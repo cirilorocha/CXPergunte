@@ -6,7 +6,7 @@
 /*/{Protheus.doc} CXPergunte
 @autor			Cirilo Rocha
 @since			30/09/2025
-@version		1.43 (13/08/2026)
+@version		1.45 (14/12/2026)
 @url			https://github.com/cirilorocha/CXPergunte
 @description	Função para substituição da função padrão Pergunte(), usa exatamente os mesmos 
 					parâmetros, e aceita as perguntas passadas como array no 7ª parâmetro.
@@ -104,6 +104,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 	Local bValid									AS CodeBlock
 	Local bHelp										AS CodeBlock
 	Local bGotFocus									AS CodeBlock
+	Local bWhen										AS CodeBlock
 	Local oPnl										AS Object
 	Local oPrg										AS Object
 	Local oGet										AS Object
@@ -139,6 +140,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 	//-- Alguns Elementos (Cnt02..Cnt05,...) estao mantindos para compatibilizacao
 	//-- Embora nao sejam utilizados
 	Local cVar										AS Character
+	Local cVar2										AS Character
 	Local cTipo										AS Character
 	Local nTamanho									AS Numeric
 	Local nDecimal									AS Numeric
@@ -150,6 +152,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 	Local cPict										AS Character
 	Local cValid									AS Character
 	Local uValid									AS Variant
+	Local cCnt01									AS Character
 	
 	//-- Variáveis internas de controle
 	Private __aCombos	:= {}						AS Array
@@ -185,9 +188,13 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 	
 	//-- Verifica se foi passado o grupo no primeiro parâmetro, ou no array 
 	//	aPergs, pelo menos um desses precisa para obter qual o grupo de perguntas
-	If ValType(ucPergunta) == 'U'
+	If ValType(ucPergunta) == 'U' ;
+	.And. .Not. Empty(aPergs)	;
+
 		ucPergunta	:= aPergs[1][nX1_GRUPO]
-		If Empty(ucPergunta)
+		If Empty(ucPergunta) ;
+		.And. lUseProf	;
+		
 			FwAlertError(	'ERRO: Parâmetro ucPergunta não informado na função '+_NomeProg_,_MsgLinha_)
 			Return .F.
 		EndIf
@@ -233,7 +240,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 	//-- Carrega perguntas salvas no profile do usuário -----------------------
 	If lUseProf
 		__oProfile	:= FwProfile():New()
-		sfCarregaPerg(ucPergunta,Len(aPergs))
+		sfCarregaPerg(ucPergunta,aPergs)
 	EndIf
 
 	//-- Verifica parâmetros carregados e ajusta se necessário ----------------
@@ -301,7 +308,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 
 			uValid	:= If(nX1_VALID 	> nLenPergs,NIL,aPergs[nX,nX1_VALID])
 
-	//		cCnt01	:= If(nX1_CNT01 	> nLenPergs,'',aPergs[nX,nX1_CNT01])	//-- Default campos padrões
+			cCnt01	:= If(nX1_CNT01 	> nLenPergs,'',aPergs[nX,nX1_CNT01])	//-- Default campos padrões e campo do tipo range
 	//		cCnt02	:= If(nX1_CNT02  	> nLenPergs,'',aPergs[nX,nX1_CNT02])	//-- Default tipo Range!
 	//		cCnt03	:= If(nX1_CNT03  	> nLenPergs,'',aPergs[nX,nX1_CNT03])
 	//		cCnt04	:= If(nX1_CNT04  	> nLenPergs,'',aPergs[nX,nX1_CNT04])
@@ -427,6 +434,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 
 			//-----------------------------------------------------------------
 			cVar 	:= aVarAux[nX][1]
+			cVar2	:= IIf( Len( aVarAux[nX] ) > 1 , aVarAux[nX][2]+' | ' , '' )
 			cValid	:= ''
 			bValid	:= NIL
 			If ValType(uValid) == 'B'	;
@@ -441,13 +449,32 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			aAdd(__abValid,bValid)
 			aAdd(__aValid,cValid)
 
-			If cGSC == 'R'		//-- Tipo Range!
-				bBlkGet := &("{|u| If( PCount() == 0, " + cVar + ", fsetVar(u))}")	//-- Uso assim para usar a função estática!
-			ElseIf cGSC == 'C'	//-- Tipo Combo
-				bBlkGet := MontaBlock("{|u| If( PCount() == 0, " + cVar + ", " + cVar + " := aScan(__aCombos["+cValToChar(nX)+"]["+cValToChar(nLang)+"],u) )}")
-			Else
-				bBlkGet := MontaBlock("{|u| If( PCount() == 0, " + cVar + "," + cVar + " := u)}")
-			EndIf		
+			Do Case
+				Case cGSC == 'R'		//-- Tipo Range!
+					bBlkGet := &("{|u| If( PCount() == 0, " + cVar + ", fsetVar(u))}")	//-- Uso assim para usar a função estática!
+				Case cGSC == 'C'		//-- Tipo Combo
+					bBlkGet := MontaBlock("{|u| If( PCount() == 0, " + cVar + ", " + cVar + " := aScan(__aCombos["+cValToChar(nX)+"]["+cValToChar(nLang)+"],u) )}")
+				Otherwise
+					bBlkGet := MontaBlock("{|u| If( PCount() == 0, " + cVar + "," + cVar + " := u)}")
+			EndCase
+
+			If cGSC == 'F'	//-- File
+				uF3	:= &('{|oGet| sfSelArq('+cValToChar(nOpcoes)+',"'+cMascara+'","'+cDirInicial+'",'+cValToChar(lAbrir)+','+cValToChar(lServer)+',"'+cVar+'",'+cValToChar(nX)+', oGet )} ')
+			ElseIf ValType(uF3) == 'C' ;
+			.And. .Not. Empty(uF3)	;
+
+				Do Case
+					Case uF3 == 'COMBO'				//-- Combo MultiSeleção baseado em campo X3_CBOX
+						uF3	:= &('{|| sfF3Combo("'+cCnt01+'") }')
+					Case '=' $ uF3					//-- Formato "S=Sim;N=Não"
+						uF3	:= &('{|| sfF3Opcoes("'+uF3+'","'+aTxtPerg[nX][nLang]+'") }')
+				EndCase
+			EndIf
+
+			If lHasHelp
+				bGotFocus	:= MontaBlock('{|| __nPHelp := '+cValToChar(nX)+', __oMemo:Refresh() }')
+			EndIf
+			bHelp		:= MontaBlock('{|| ShowHelpCpo("'+cVar2+cVar+'",__aHelp['+cValToChar(nX)+'],7,{__aValid['+cValToChar(nX)+']})}')
 
 			nLrgMax	:= IIf(lBreakLine,230,100)
 			tSay():New( nLinha+003, 3, MontaBlock("{|| '" + aTxtPerg[nX][nLang] + "' }"),oPrg,,oFonte,,,,.T.,,,nLrgMax,,,,,,)
@@ -457,30 +484,23 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			Else			
 				nCol	:= nLrgMax+005
 			EndIf
-			If lHasHelp
-				bGotFocus	:= MontaBlock('{|| __nPHelp := '+cValToChar(nX)+', __oMemo:Refresh() }')
-			EndIf
-			bHelp		:= MontaBlock('{|| ShowHelpCpo("'+cVar+'",__aHelp['+cValToChar(nX)+'],7,{__aValid['+cValToChar(nX)+']})}')
 			If cGSC == 'C'
 				oGet	:= tComboBox():New( nLinha,nCol,bBlkGet,__aCombos[nX][nLang],nLarg,nAltPad,oPrg,,,,,,.T.,oFonte,,.F.,/*bWhen*/,.T.,,,,cVar)
-				oGet:bGotFocus	:= bGotFocus
-				oGet:cTooltip	:= cVar
-				oGet:bHelp 		:= bHelp
-				If nX == 1		;	oGet1	:= oGet		;	EndIf
 			Else
-				oGet := tGet():New( nLinha,nCol,bBlkGet,oPrg,nLarg,nAltPad-03,cPict,bValid,,,oFonte,,,.T.,,,/*bWhen*/,,,,,,,cVar,,,,.T.,,,"",2)
-				oGet:bGotFocus	:= bGotFocus
-				oGet:cTooltip	:= cVar
-				oGet:bHelp 		:= bHelp
-				If cGSC == 'F'	//-- File
-					oGet:bF3	:= &('{|oGet| sfSelArq('+cValToChar(nOpcoes)+',"'+cMascara+'","'+cDirInicial+'",'+cValToChar(lAbrir)+','+cValToChar(lServer)+',"'+cVar+'",'+cValToChar(nX)+', oGet )} ')
-				ElseIf ValType(uF3) == 'B'
+				bWhen := Iif(cGSC=='S',{|| .F. },{|| .T. })
+				oGet := tGet():New( nLinha,nCol,bBlkGet,oPrg,nLarg,nAltPad-03,cPict,bValid,,,oFonte,,,.T.,,,bWhen,,,,,,,cVar)
+				If ValType(uF3) == 'B'
 					oGet:bF3 := uF3
-				Else
+				ElseIf ValType(uF3) == 'C' ;
+				.And. .Not. Empty(uF3)	;
+
 					oGet:cF3 := uF3
 				EndIf
-				If nX == 1		;	oGet1	:= oGet		;	EndIf
 			EndIf
+			oGet:bGotFocus	:= bGotFocus
+			oGet:cTooltip	:= cVar2+cVar
+			oGet:bHelp 		:= bHelp
+			If nX == 1		;	oGet1	:= oGet		;	EndIf
 			
 			nLinha	+= _nIncLin_
 		Next nX
@@ -542,7 +562,7 @@ Return lOK
 @since			05/05/2025
 -------------------------------------------------------------------------------------------------*/
 Static Function sfCarregaPerg(	cPerg	AS Character;	//01 cPerg
-							,	nQtPerg	AS Numeric	; 	//02 nQtPerg
+							,	aPergs	AS Array	; 	//02 aPergs
 							)
 	
 	//-- Declaração de Variáveis ----------------------------------------------
@@ -551,7 +571,7 @@ Static Function sfCarregaPerg(	cPerg	AS Character;	//01 cPerg
 	
 	//-- Parâmetros da Rotina -------------------------------------------------
 	ParamObr 0		VAR cPerg
-	ParamObr 1		VAR nQtPerg
+	ParamObr 1		VAR aPergs
 
 	__oProfile:SetProgram(_NomeProg_)
 	__oProfile:SetTask(cPerg)
@@ -559,8 +579,10 @@ Static Function sfCarregaPerg(	cPerg	AS Character;	//01 cPerg
 	__oProfile:Activate()
 	aProfile := __oProfile:Load()
 
-	For nX := 1 to Min(Len(aProfile),nQtPerg)
-		&('MV_PAR'+StrZero(nX,2))	:= aProfile[nX]
+	For nX := 1 to Min(Len(aProfile),Len(aPergs))
+		If aPergs[nX][nX1_GSC] <> 'S'
+			&('MV_PAR'+StrZero(nX,2))	:= aProfile[nX]
+		EndIf
 	Next nX
 
 	FwFreeArray(aProfile)
@@ -577,7 +599,7 @@ Return
 @since			05/05/2025
 -------------------------------------------------------------------------------------------------*/
 Static Function sfSalvaPerg(cPerg	AS Character;	//01 cPerg
-						,	nPergs	AS Numeric	; 	//02 nQtPerg
+						,	aPergs	AS Array	; 	//02 aPergs
 						)
 	//-- Declaração de Variáveis ----------------------------------------------
 	Local aProfile	:= {}							AS Array
@@ -585,11 +607,13 @@ Static Function sfSalvaPerg(cPerg	AS Character;	//01 cPerg
 	
 	//-- Parâmetros da Rotina -------------------------------------------------
 	ParamObr 0		VAR cPerg
-	ParamObr 1		VAR nPergs
+	ParamObr 1		VAR aPergs
 
 	//-------------------------------------------------------------------------
-	For nX := 1 to nPergs
-		aAdd(aProfile,&('MV_PAR'+StrZero(nX,2)))
+	For nX := 1 to Len(aPergs)
+		If aPergs[nX][nX1_GSC] <> 'S'
+			aAdd(aProfile,&('MV_PAR'+StrZero(nX,2)))
+		EndIf
 	Next nX
 
 	__oProfile:SetProgram(_NomeProg_)
@@ -697,7 +721,7 @@ Static Function sfProcParam(aPergs		AS Array	;	//01 aPergs
 		cTipo	:= aPergs[nX,nX1_TIPO]
 		nTamanho:= aPergs[nX,nX1_TAMANHO]	;	nDecimal	:= aPergs[nX,nX1_DECIMAL]	;	nPresel	:= aPergs[nX,nX1_PRESEL]
 		cGSC	:= aPergs[nX,nX1_GSC]
-		cCnt01	:= If(nX1_CNT01 	> nLenPergs,'',aPergs[nX,nX1_CNT01])	//-- Default campos padrões
+		cCnt01	:= If(nX1_CNT01 	> nLenPergs,'',aPergs[nX,nX1_CNT01])	//-- Default campos padrões e campo do tipo range
 		cCnt02	:= If(nX1_CNT02  	> nLenPergs,'',aPergs[nX,nX1_CNT02])	//-- Default tipo Range!
 		
 		Default nPresel	:= 1
@@ -1251,7 +1275,7 @@ User Function CXSetMVValue(	aPergs	AS Variant	;	//01 aPergs
 			)
 
 	//-- Carrega perguntas salvas no profile do usuário -----------------------
-	sfCarregaPerg(cPerg,Len(aPergs))
+	sfCarregaPerg(cPerg,aPergs)
 
 	//-- Verifica parâmetros carregados e ajusta se necessário ----------------
 	sfProcParam(aPergs	;	//01 aPergs
@@ -1261,7 +1285,7 @@ User Function CXSetMVValue(	aPergs	AS Variant	;	//01 aPergs
 	
 	&(cVar)	:= uValue
 
-	sfSalvaPerg(cPerg,Len(aPergs))
+	sfSalvaPerg(cPerg,aPergs)
 	__oProfile:Destroy()
 	FreeObj(__oProfile)
 
@@ -1348,3 +1372,124 @@ Return
 //user Function VLd1()
 //
 //Return FwAlertYesNo(	'validação U_VLd1() '+cValToChar(&(Readvar())),_MsgLinha_)
+
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfF3Combo
+@description	Exibe a caixa de seleção para combo baseado em campo do dicionário
+@autor			Cirilo Rocha
+@since			14/12/2026
+-------------------------------------------------------------------------------------------------*/
+Static Function sfF3Combo(cCampoF3	AS Character)		AS Logical
+
+	//-- Declaração de Variáveis ----------------------------------------------
+	Local aSelecao		:= {}							AS Array
+	Local aTamSX3										AS Array
+	Local cReadVarBak	:= ReadVar()					AS Character
+	Local cVar											AS Character
+	Local cTempVar										AS Character
+	Local nTamCpo										AS Integer
+	Local lOK			:= .F.
+
+	//-- Parâmetros da Rotina -------------------------------------------------
+	ParamType 0		VAR cCampoF3		AS Character		//-- OBRIGATÓRIO
+
+	//-------------------------------------------------------------------------
+	aTamSX3		:= FwTamSX3(cCampoF3)
+	If Empty(aTamSX3)
+		FwAlertError(	"Campo "+cCampoF3+" NÃO encontrado!",_MsgLinha_)
+		Return .F.
+	EndIf
+
+	nTamCpo		:= aTamSX3[1]
+	cVar		:= 'c'+cCampoF3
+	SetPrvt(cVar)
+	__ReadVar	:= 'M->'+cVar
+	&(cVar)		:= &(cReadVarBak)
+	If fBoxCombo(cCampoF3)
+		cTempVar		:= StrTran( &(cVar) ,'*')
+		aSelecao 		:= FWTxt2Array(cTempVar,nTamCpo)
+		cTempVar		:= FWAToS(aSelecao,';')
+		&(cReadVarBak)	:= cTempVar
+		GetdRefresh() 		//-- Força atualização da tela
+		lOK		:= .T.
+	EndIf
+	__ReadVar	:= cReadVarBak
+
+Return lOK
+
+
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfF3Opcoes
+@description	Exibe a caixa de seleção para combos informados manualmente nas perguntas
+@autor			Cirilo Rocha
+@since			14/12/2026
+-------------------------------------------------------------------------------------------------*/
+Static Function sfF3Opcoes(	cOpcoes	AS Character;
+						,	cTitulo	AS Character;
+						)							AS Logical
+
+	//-- Declaração de Variáveis ----------------------------------------------
+	Local aDesc			:= {}						AS Array
+	Local cMvParDef		:= ''						AS Character
+	Local cMvPar									AS Character
+	Local nElemRet									AS Integer
+	Local nTam										AS Integer
+	Local lMultSelect	:= .T.						AS Logical
+
+	Local aOpcao									AS Array
+	Local aOpcoes									AS Array
+	Local nO			:= 0						AS Integer
+	Local lOK			:= .F.						AS Logical
+
+	//-- Parâmetros da Rotina -------------------------------------------------
+	ParamType 0		VAR cOpcoes		AS Character		//-- OBRIGATÓRIO
+	ParamType 1		VAR cTitulo		AS Character		//-- OBRIGATÓRIO
+
+	//-------------------------------------------------------------------------
+	aOpcoes	:= StrTokArr2(cOpcoes,';')
+	For nO := 1 to Len(aOpcoes)
+		aOpcao		:= StrTokArr2(aOpcoes[nO],'=')
+		cMvParDef	+= aOpcao[1]
+		aAdd( aDesc, aOpcao[2] )
+	Next nO
+
+	cTitulo		:= AllTrim( StrDelChr(cTitulo,{':','?','¿'}) )
+	nElemRet	:= Len(aDesc)
+	nTam		:= Len(aOpcao[1])
+	cMvPar		:= StrTran( &(ReadVar()) ,';')
+	
+	// Chama funcao f_Opcoes
+	While .T.
+		lOK	:=	f_Opcoes(	@cMvPar				;	//01 Variavel de Retorno (def ReadVar)
+						,	cTitulo				;	//02 Titulo da Coluna com as opcoes (def Escolha Padroes)
+						,	aDesc				;	//03 Opcoes de Escolha (Array de Opcoes)
+						,	cMvParDef			;	//04 String de Opcoes para Retorno (def '')
+						,	NIL					;	//05 Nao Utilizado
+						,	NIL					;	//06 Nao Utilizado
+						,	.Not. lMultSelect	;	//07 Se a Selecao sera de apenas 1 Elemento por vez
+						,	nTam				;	//08 Tamanho da Chave (def 1)
+						,	nElemRet			;	//09 No maximo de elementos na variavel de retorno (def len(var)/nTam )
+						,	lMultSelect			;	//10 Inclui Botoes para Selecao de Multiplos Itens (def .T.)
+						)
+		
+		cMvPar	:= StrTran(cMvPar,'*')
+//		If lOK .And. Empty(cMvPar)
+//			FwAlertWarning(	"Nenhuma opção selecionada!",_MsgLinha_)
+//		Else
+			Exit
+//		EndIf
+	EndDo
+
+	If lOK
+		aOpcoes 	:= FWTxt2Array(cMvPar,nTam)
+		&(ReadVar()):= FWAToS(aOpcoes,';')
+		GetdRefresh() 		//-- Força atualização da tela
+	EndIf
+
+Return lOK
