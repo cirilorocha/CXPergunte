@@ -423,6 +423,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 
 			//-------------------------------------------------------------------------
 			bValid	:= NIL
+			cValid	:= ''
 			If ValType(uValid) == 'B'	;
 
 				bValid	:= uValid
@@ -460,6 +461,9 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			EndIf
 
 			//-------------------------------------------------------------------------
+			cVar	:= aVarAux[nX][1]
+			cVar2	:= IIf( Len( aVarAux[nX] ) > 1 , aVarAux[nX][2]+' | ' , '' )
+
 			If cGSC == 'F'	//-- File
 				uF3	:= &('{|oGet| sfSelArq('+cValToChar(nOpcoes)+',"'+cMascara+'","'+cDirInicial+'",'+cValToChar(lAbrir)+','+cValToChar(lServer)+',"'+cVar+'",'+cValToChar(nX)+', oGet )} ')
 			ElseIf ValType(uF3) == 'C' ;
@@ -514,10 +518,6 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			aEval(aTail(__aHelp),{|x| aTail(__aHelp2) += x })
 
 			//-----------------------------------------------------------------
-			cVar	:= aVarAux[nX][1]
-			cVar2	:= IIf( Len( aVarAux[nX] ) > 1 , aVarAux[nX][2]+' | ' , '' )
-			cValid	:= ''
-
 			Do Case
 				Case cGSC == 'R'		//-- Tipo Range!
 					bBlkGet := &("{|u| If( PCount() == 0, " + cVar + ", fsetVar(u))}")	//-- Uso assim para usar a função estática!
