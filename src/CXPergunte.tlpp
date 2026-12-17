@@ -6,7 +6,7 @@
 /*/{Protheus.doc} CXPergunte
 @autor			Cirilo Rocha
 @since			30/09/2025
-@version		1.46 (16/12/2026)
+@version		1.50 (17/12/2026)
 @url			https://github.com/cirilorocha/CXPergunte
 @description	Função para substituição da função padrão Pergunte(), usa exatamente os mesmos 
 					parâmetros, e aceita as perguntas passadas como array no 7ª parâmetro.
@@ -82,8 +82,8 @@ Static nX1_PICTURE	:=	42
 
 //-------------------------------------------------------------------------------------------------
 User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
-						,	ulAsk		AS Variant	;	//02 ulAsk
-						,	ucTitle		AS Variant	;	//03 ucTitle
+						,	lAsk		AS Logical	;	//02 lAsk
+						,	cTitle		AS Character;	//03 cTitle
 						,	lOnlyView	AS Logical	;	//04 lOnlyView	-- legado, sem uso aqui
 						,	oDlg		AS Object	;	//05 oDlg		-- legado, sem uso aqui
 						,	lUseProf	AS Logical	;	//06 lUseProf (def .T.)
@@ -101,6 +101,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 	Local cTab		:= 'SX1'						AS Character
 	Local cHlpRange									AS Character
 	Local cHlpCombo									AS Character
+	Local cFunMacro									AS Character
 	Local cLang		:= FwRetIdiom()					AS Character	//-- Retorna o idioma selecionado
 	Local bBlkGet									AS CodeBlock
 	Local bValid									AS CodeBlock
@@ -164,16 +165,18 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 	Private __aHelp2	:= {}						AS Array
 	Private __nPHelp	:= 01						AS Numeric
 	Private __oProfile, __oMemo						AS Object
+
+	Private __cHlpAuxPerg							AS Character
 	
 	//-- Tratamento de conflito com a CXPergunta ------------------------------
 	If ValType(ucPergunta) == 'A'
-		Return U_CXPergunta(ucPergunta,ulAsk,ucTitle)		
+		Return U_CXPergunta(ucPergunta,lAsk,cTitle)		
 	EndIf
 
 	//-- Parâmetros da Rotina -------------------------------------------------
-	Default ucPergunta	:= NIL
-	Default ulAsk		:= .T.
-	Default ucTitle		:= 'Parâmetros'
+	ParamType 0 	VAR ucPergunta		AS Character		Optional
+	Default lAsk		:= .T.
+	Default cTitle		:= 'Parâmetros'
 	Default lOnlyView	:= .F.	//-- legado, sem uso aqui
 	Default oDlg		:= NIL	//-- legado, sem uso aqui
 	Default lUseProf	:= .T.
@@ -201,6 +204,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			Return .F.
 		EndIf
 	EndIf
+	Default ucPergunta	:= ''	//-- Só para usar nos helps
 
 	//-- Carrega dados diretamente do SX1 SE NECESSÁRIO ! ---------------------
 	If Empty(aPergs)
@@ -252,7 +256,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			)
 
 	//-- Criação da tela ------------------------------------------------------
-	If ulAsk
+	If lAsk
 		
 		If lHasHelp
 			For nX := 1 to Len(aPergs)
@@ -285,7 +289,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 
 		oDlgModal	:= FWDialogModal():New()
 		oDlgModal:SetEscClose(.T.)
-		oDlgModal:setTitle(ucTitle)
+		oDlgModal:setTitle(cTitle)
 		nAlt	:= Len(aPergs)*_nIncLin_+60+IIf(lHasHelp,45,00)
 		nAlt	:= Min(nAlt,270)
 		oDlgModal:setSize(nAlt,270)
@@ -461,6 +465,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			ElseIf ValType(uF3) == 'C' ;
 			.And. .Not. Empty(uF3)	;
 
+				__cHlpAuxPerg := ucPergunta+'-'+StrZero(nX,2)
 				cTextoTmp	:= aTxtPerg[nX][nLang]
 				aEval({':','?','¿','Filtrar','Filtra','Filtrado','Filtrados','Filtrada','Filtradas'},{|x| cTextoTmp := UpStrTran(cTextoTmp,x,'')})
 				cTextoTmp	:= AllTrim( cTextoTmp )
@@ -468,24 +473,39 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 				Do Case
 					Case uF3 == 'COMBO'		;		//-- Combo MultiSeleção baseado em campo X3_CBOX
 
-						cTextoTmp	:= FWAToS(TkSX3Box(cCnt01),CRLF)
-						uHlpTmp		:= StrTran(uHlpTmp,"%OPCOES%",cTextoTmp)
-						If .Not. Empty(uHelp)		;	aAdd(uHelp,CRLF)	;	EndIf
-						aAdd(uHelp,uHlpTmp)
-						
-						uF3	:= &('{|| sfF3Combo("'+cCnt01+'") }')
+						cTextoTmp	:= StrTran( sfOpcaoSX3(cCnt01) , ';' , CRLF)
+						If Empty( cTextoTmp )	//-- Tratamento de erros
+							uF3	:= ''
+						Else
+							uHlpTmp		:= StrTran(uHlpTmp,"%OPCOES%",cTextoTmp)
+							If .Not. Empty(uHelp)		;	aAdd(uHelp,CRLF)	;	EndIf
+							aAdd(uHelp,uHlpTmp)
+
+							uF3	:= &('{|| sfF3Combo("'+cCnt01+'") }')
+						EndIf
 					Case '=' $ uF3		;			//-- Formato "F=Fisica;J=Juridica"
 					.Or. Left(uF3,1) == '#' ;
 
-						If Left( uF3, 1 ) == '#'	//-- Executado
-							uF3	:= &( SubStr( uF3, 2 ) )
+						cFunMacro	:= AllTrim(uF3)
+						If Left( cFunMacro, 1 ) == '#'	//-- Executado
+							If Upper(cFunMacro) == '#SFOPCAOSX3()'	//-- Passou a função direto sem o campo, usa o campo setado no nX1_CNT01
+								uF3	:= sfOpcaoSX3(cCnt01)
+							Else
+								uF3	:= &( SubStr( cFunMacro, 2 ) )
+							EndIf
 						EndIf
-						cTextoTmp	:= StrTran(uF3,';',CRLF)
-						uHlpTmp		:= StrTran(uHlpTmp,"%OPCOES%",cTextoTmp)
-						If .Not. Empty(uHelp)		;	aAdd(uHelp,CRLF)	;	EndIf
-						aAdd(uHelp,uHlpTmp)
+						If Empty( uF3 )
+							If .Not. ( 'SFOPCAOSX3' $ Upper(cFunMacro) )	//-- A Função sfOpcaoSX3 já exibe as mensagens de erro
+								FwAlertError(	"ERRO: Retorno da função "+cFunMacro+" vazio. Pergunta: "+__cHlpAuxPerg, _MsgLinha_)
+							EndIf
+						Else
+							cTextoTmp	:= StrTran(uF3,';',CRLF)
+							uHlpTmp		:= StrTran(uHlpTmp,"%OPCOES%",cTextoTmp)
+							If .Not. Empty(uHelp)		;	aAdd(uHelp,CRLF)	;	EndIf
+							aAdd(uHelp,uHlpTmp)
 
-						uF3	:= &('{|| sfF3Opcoes("'+uF3+'","'+aTxtPerg[nX][nLang]+'") }')
+							uF3	:= &('{|| sfF3Opcoes("'+uF3+'","'+aTxtPerg[nX][nLang]+'") }')
+						EndIf
 				EndCase
 			EndIf
 
@@ -560,14 +580,14 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 
 	If	lOK						//-- Salva parâmetros no profile do usuário
 		If lUseProf
-			sfSalvaPerg(ucPergunta,Len(aPergs))
+			sfSalvaPerg(ucPergunta,aPergs)
 			__oProfile:Destroy()
 			FreeObj(__oProfile)
 		EndIf
 	EndIf
 	
 	If		lOK				;
-	.Or.	.Not. ulAsk		;	//-- Apenas carrega perguntas
+	.Or.	.Not. lAsk		;	//-- Apenas carrega perguntas
 
 		//-- Salvo os valores atuais por causa da função VarUnref() que perde os valores
 		For nX := 1 to Len(aBkpVar)
@@ -1332,24 +1352,23 @@ Return
 
 
 
-
-
-
 //-------------------------------------------------------------------------------------------------
 /*/{Protheus.doc} sfF3Combo
 @description	Exibe a caixa de seleção para combo baseado em campo do dicionário
 @autor			Cirilo Rocha
 @since			14/12/2026
+@obs			Montado de forma customizada para preencher no formato xx;yy;zz ao invéz de emendar tudo
 -------------------------------------------------------------------------------------------------*/
-Static Function sfF3Combo(cCampoF3	AS Character)		AS Logical
+Static Function sfF3Combo(cCampoF3	AS Character)	AS Logical
 
 	//-- Declaração de Variáveis ----------------------------------------------
-	Local aSelecao		:= {}							AS Array
-	Local aTamSX3										AS Array
-	Local cReadVarBak	:= ReadVar()					AS Character
-	Local cVar											AS Character
-	Local cTempVar										AS Character
-	Local nTamCpo										AS Integer
+	Local aSelecao		:= {}						AS Array
+	Local aTamSX3									AS Array
+	Local cReadVarBak	:= ReadVar()				AS Character
+	Local cVar										AS Character
+	Local cTempVar									AS Character
+	Local nMaxElemRet								AS Integer
+	Local nTamCpo									AS Integer
 	Local lOK			:= .F.
 
 	//-- Parâmetros da Rotina -------------------------------------------------
@@ -1367,7 +1386,9 @@ Static Function sfF3Combo(cCampoF3	AS Character)		AS Logical
 	SetPrvt(cVar)
 	__ReadVar	:= 'M->'+cVar
 	&(cVar)		:= &(cReadVarBak)
-	If fBoxCombo(cCampoF3)
+	nMaxElemRet	:= NoRound( ( Len(&(cVar))+1 ) / (nTamCpo+1) , 0 )	//-- Faço o cálculo considerando que tem ; a mais entre os elementos
+
+	If fBoxCombo(cCampoF3,,,,nMaxElemRet)
 		cTempVar		:= StrTran( &(cVar) ,'*')
 		aSelecao		:= FWTxt2Array(cTempVar,nTamCpo)
 		cTempVar		:= FWAToS(aSelecao,';')
@@ -1382,12 +1403,13 @@ Return lOK
 
 
 
-
 //-------------------------------------------------------------------------------------------------
 /*/{Protheus.doc} sfF3Opcoes
 @description	Exibe a caixa de seleção para combos informados manualmente nas perguntas
 @autor			Cirilo Rocha
 @since			14/12/2026
+@obs			Montado de forma customizada para preencher no formato xx;yy;zz ao invéz de emendar tudo
+				Sempre multiselect, se for para selecionar 1 usar listbox
 -------------------------------------------------------------------------------------------------*/
 Static Function sfF3Opcoes(	cOpcoes	AS Character;
 						,	cTitulo	AS Character;
@@ -1397,7 +1419,7 @@ Static Function sfF3Opcoes(	cOpcoes	AS Character;
 	Local aDesc			:= {}						AS Array
 	Local cMvParDef		:= ''						AS Character
 	Local cMvPar									AS Character
-	Local nElemRet									AS Integer
+	Local nMaxElemRet								AS Integer
 	Local nTam										AS Integer
 	Local lMultSelect	:= .T.						AS Logical
 
@@ -1419,9 +1441,9 @@ Static Function sfF3Opcoes(	cOpcoes	AS Character;
 	Next nO
 
 	cTitulo		:= AllTrim( StrDelChr(cTitulo,{':','?','¿'}) )
-	nElemRet	:= Len(aDesc)
-	nTam		:= Len(aOpcao[1])
 	cMvPar		:= StrTran( &(ReadVar()) ,';')
+	nTam		:= Len(aOpcao[1])
+	nMaxElemRet	:= NoRound( ( Len(cMvPar)+1 ) / (nTam+1) , 0 ) //-- Faço o cálculo considerando que tem ; a mais entre os elementos
 	
 	// Chama funcao f_Opcoes
 	While .T.
@@ -1433,7 +1455,7 @@ Static Function sfF3Opcoes(	cOpcoes	AS Character;
 						,	NIL					;	//06 Nao Utilizado
 						,	.Not. lMultSelect	;	//07 Se a Selecao sera de apenas 1 Elemento por vez
 						,	nTam				;	//08 Tamanho da Chave (def 1)
-						,	nElemRet			;	//09 No maximo de elementos na variavel de retorno (def len(var)/nTam )
+						,	nMaxElemRet			;	//09 No maximo de elementos na variavel de retorno (def len(var)/nTam )
 						,	lMultSelect			;	//10 Inclui Botoes para Selecao de Multiplos Itens (def .T.)
 						)
 		
@@ -1452,6 +1474,97 @@ Static Function sfF3Opcoes(	cOpcoes	AS Character;
 	EndIf
 
 Return lOK
+
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfOpcaoSX3
+@description	Função auxiliar para puxar as opções ComboBox a partir do SX3
+@autor			Cirilo Rocha
+@since			17/12/2026
+@obs			Usar no X1_F3 com "#sfOpcaoSX3()" e informar X1_CNT01 como parâmetro. ou passar 
+					diretamente o campo desejado na função "#sfOpcaoSX3('A1_PESSOA')".
+-------------------------------------------------------------------------------------------------*/
+Static Function sfOpcaoSX3(cCampo	AS Character)	AS Character
+
+	//-- Declaração de Variáveis ----------------------------------------------
+	Local aAreas	:= {}							AS Array
+	Local cBox		:= ''							AS Character
+
+	//-- Parâmetros da Rotina -------------------------------------------------
+	Default cCampo	:= ''
+	
+	If Empty( cCampo )
+		FwAlertWarning(	"ERRO-sfOpcaoSX3: Campo combo NÃO informado na pergunta "+__cHlpAuxPerg;
+					+	"Deve passar o campo no X1_CNT01 ou direto na função sfOpcaoSX3().",_MsgLinha_)
+		Return cBox
+	EndIf
+
+	//-------------------------------------------------------------------------
+	aEval({'SX3'},{|x| aAdd(aAreas,(x)->(FwGetArea())) })					//-- Salva áreas
+	If .Not. Empty(Alias())	;	aAdd(aAreas,FwGetArea())	; 	EndIf		//-- Salva área atual se está aberta
+
+	cBox	:= Posicione('SX3',2,cCampo,'RTrim(X3cBox())')
+
+	aEval(aAreas,{|x| (x[1])->(FwRestArea(x)) })	//-- Restaura áreas
+	dbSelectArea(aTail(aAreas)[1])					//-- Restaura área atual (último)
+
+	If Empty(cBox)
+		If Empty( FwTamSX3(cCampo) )
+			FwAlertError(	"ERRO-sfOpcaoSX3: Campo "+cCampo+" NÃO existe no dicionário. Pergunta: "+__cHlpAuxPerg,_MsgLinha_)
+		Else
+			FwAlertError(	"ERRO-sfOpcaoSX3: Campo "+cCampo+" NÃO possui opções (X3_CBOX) cadastradas. Pergunta: "+__cHlpAuxPerg,_MsgLinha_)
+		EndIf
+	EndIf
+
+Return cBox
+
+
+
+
+//-------------------------------------------------------------------------------------------------
+/*/{Protheus.doc} sfOpcaoSX5
+@description	Função auxiliar para puxar as opções ComboBox a partir da tabela SX5
+@autor			Cirilo Rocha
+@since			17/12/2026
+-------------------------------------------------------------------------------------------------*/
+Static Function sfOpcaoSX5(cTabSX5	AS Character)	AS Character
+	
+	//-- Declaração de Variáveis ----------------------------------------------
+	Local aSX5		:= {}							AS Array
+	Local aAreas	:= {}							AS Array
+	Local cBox		:= ''							AS Character
+
+	Local nX5_CHAVE3	:= 03						AS Integer
+	Local nX5_DESCRI4	:= 04						AS Integer
+
+	//-- Parâmetros da Rotina -------------------------------------------------
+	Default cCampo	:= ''
+
+	If Empty( cTabSX5 )
+		FwAlertWarning(	"ERRO-sfOpcaoSX5: Tabela SX5 para consulta NÃO informada. Pergunta: "+__cHlpAuxPerg,_MsgLinha_)
+		Return cBox
+	EndIf
+
+	//-------------------------------------------------------------------------
+	aEval({'SX5'},{|x| aAdd(aAreas,(x)->(FwGetArea())) })					//-- Salva áreas
+	If .Not. Empty(Alias())	;	aAdd(aAreas,FwGetArea())	; 	EndIf		//-- Salva área atual se está aberta
+
+	aSX5	:= FwGetSX5(cTabSX5)
+
+	aEval(aAreas,{|x| (x[1])->(FwRestArea(x)) })	//-- Restaura áreas
+	dbSelectArea(aTail(aAreas)[1])					//-- Restaura área atual (último)
+
+	If Empty( aSX5 )
+		FwAlertError(	"ERRO-sfOpcaoSX5: Tabela SX5 "+cTabSX5+" NÃO possui opções cadastradas. Pergunta: "+__cHlpAuxPerg,_MsgLinha_)
+		Return cBox
+	EndIf
+
+	aEval(aSX5,{|x| cBox += RTrim(x[nX5_CHAVE3])+'='+RTrim(x[nX5_DESCRI4])+';' })
+	cBox	:= Left( cBox , Len(cBox)-1 )		//-- Remove o último ';' adicionado no loop acima
+	
+Return cBox
 
 
 
@@ -1530,6 +1643,9 @@ Return lOK
 //	aAdd(aPergs,{,,'Admissão até ?'		,,,,'D',08,0,,'G',''			,,'',,,''			,,'',,,	 ,,'',,,,,'',,,,,'',,,,'','',,'.RHDTADMAT.'})
 //	aAdd(aPergs,{,,'F3 Custom ?'		,,,,'C',10,0,,'G',''			,,'',,,''			,,'',,,	 ,,'',,,,,'',,,,,'',,,,{|oGet| Alert("F3 Custom") },'',,'help'})
 //	aAdd(aPergs,{,,'Filtra Segmentos ?'	,,,,'C',40,0,,'G',''			,'cFltSegmto'	,'',,,'C5_TPVENDA',,'',,,'',,'',,,,,'',,,,,'',,,,'COMBO',,,"Deixar em branco considera todos."})
+//	aAdd(aPergs,{,,'Filtra Segmentos ?'	,,,,'C',40,0,,'G',''			,'cFltSegmto'	,'',,,'C5_TPVENDA',,'',,,'',,'',,,,,'',,,,,'',,,,'#sfOpcaoSX3()',,,"Deixar em branco considera todos."})
+//	aAdd(aPergs,{,,'Filtra Segmentos ?'	,,,,'C',40,0,,'G',''			,'cFltSegmto'	,'',,,'C5_TPVENDA',,'',,,'',,'',,,,,'',,,,,'',,,,'#sfOpcaoSX3("A1_SEGMENTO")',,,"Deixar em branco considera todos."})
+//	aAdd(aPergs,{,,'Filtra Segmentos ?'	,,,,'C',40,0,,'G',''			,'cFltSegmto'	,'',,,'A1_SEGMENTO',,'',,,'',,'',,,,,'',,,,,'',,,,'#sfOpcaoSX5('Z1')',,,"Deixar em branco considera todos."})
 //
 //Return aPergs
 //
