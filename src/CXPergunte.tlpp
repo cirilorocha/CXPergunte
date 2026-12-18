@@ -6,7 +6,7 @@
 /*/{Protheus.doc} CXPergunte
 @autor			Cirilo Rocha
 @since			30/09/2025
-@version		1.50 (17/12/2026)
+@version		1.51 (18/12/2026)
 @url			https://github.com/cirilorocha/CXPergunte
 @description	Função para substituição da função padrão Pergunte(), usa exatamente os mesmos 
 					parâmetros, e aceita as perguntas passadas como array no 7ª parâmetro.
@@ -485,7 +485,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 							If .Not. Empty(uHelp)		;	aAdd(uHelp,CRLF)	;	EndIf
 							aAdd(uHelp,uHlpTmp)
 
-							uF3	:= &('{|| sfF3Combo("'+cCnt01+'") }')
+							uF3	:= &('{|| sfF3Combo("'+cCnt01+'","'+aTxtPerg[nX][nLang]+'") }')
 						EndIf
 					Case '=' $ uF3		;			//-- Formato "F=Fisica;J=Juridica"
 					.Or. Left(uF3,1) == '#' ;
@@ -1185,6 +1185,11 @@ User Function CXMakeExp(aPergs	AS Array	;	//01 aPergs
 				If .Not. Empty(aBetWeen)
 					cExpAux	:= ''
 					For nY := 1 to Len(aBetWeen)
+						If Len(aBetWeen[nY]) < 2
+							FwAlertError(	"Erro ao processar intervalo RANGE. "+cVar+" => "+AllTrim(cVlrPar) ,_MsgLinha_)
+							Loop
+						EndIf
+
 						If lSQL
 							cExpAux	+= IIf( Empty(cExpAux) , cChTab , cChTab + 'OR' + cChTab )
 							cExpAux	+= cCpo + " BETWEEN '"+aBetWeen[nY][1]+"' AND '"+aBetWeen[nY][2]+"' "+CRLF
@@ -1359,7 +1364,9 @@ Return
 @since			14/12/2026
 @obs			Montado de forma customizada para preencher no formato xx;yy;zz ao invéz de emendar tudo
 -------------------------------------------------------------------------------------------------*/
-Static Function sfF3Combo(cCampoF3	AS Character)	AS Logical
+Static Function sfF3Combo(	cCampoF3	AS Character;
+						,	ucTitulo	AS Character;
+						)							AS Logical
 
 	//-- Declaração de Variáveis ----------------------------------------------
 	Local aSelecao		:= {}						AS Array
@@ -1369,10 +1376,12 @@ Static Function sfF3Combo(cCampoF3	AS Character)	AS Logical
 	Local cTempVar									AS Character
 	Local nMaxElemRet								AS Integer
 	Local nTamCpo									AS Integer
-	Local lOK			:= .F.
+	Local nTamVar									AS Integer
+	Local lOK			:= .F.						AS Logical
 
 	//-- Parâmetros da Rotina -------------------------------------------------
 	ParamType 0		VAR cCampoF3		AS Character		//-- OBRIGATÓRIO
+	//ucTitulo pode ser NIL mesmo
 
 	//-------------------------------------------------------------------------
 	aTamSX3		:= FwTamSX3(cCampoF3)
@@ -1383,16 +1392,21 @@ Static Function sfF3Combo(cCampoF3	AS Character)	AS Logical
 
 	nTamCpo		:= aTamSX3[1]
 	cVar		:= 'c'+cCampoF3
-	SetPrvt(cVar)
+	SetPrvt(cVar)							//-- Crio a variável privada na própria função para proteção
 	__ReadVar	:= 'M->'+cVar
-	&(cVar)		:= &(cReadVarBak)
-	nMaxElemRet	:= NoRound( ( Len(&(cVar))+1 ) / (nTamCpo+1) , 0 )	//-- Faço o cálculo considerando que tem ; a mais entre os elementos
+	cTempVar	:= &(cReadVarBak)
+	nTamVar		:= Len(&(cReadVarBak))
+	&(cVar)		:= StrTran(cTempVar,';')	//-- Remove os separadores ';'
+	nMaxElemRet	:= NoRound( ( nTamVar+1 ) / (nTamCpo+1) , 0 )	//-- Faço o cálculo considerando que tem ; a mais entre os elementos
+	If ValType(ucTitulo) == 'C'
+		ucTitulo	:= AllTrim( StrDelChr(ucTitulo,{':','?','¿'}) )
+	EndIf
 
-	If fBoxCombo(cCampoF3,,,,nMaxElemRet)
-		cTempVar		:= StrTran( &(cVar) ,'*')
-		aSelecao		:= FWTxt2Array(cTempVar,nTamCpo)
-		cTempVar		:= FWAToS(aSelecao,';')
-		&(cReadVarBak)	:= cTempVar
+	If fBoxCombo(cCampoF3,,ucTitulo,,nMaxElemRet)
+		cTempVar		:= StrTran( &(cVar) ,'*')						//-- Remove * adicionados pelo f_Opcoes
+		aSelecao		:= FWTxt2Array(cTempVar,nTamCpo)				//-- Converte em Array
+		cTempVar		:= FWAToS(aSelecao,';')							//-- Recria a string de opções a partir do array com os separadores ;
+		&(cReadVarBak)	:= cTempVar + Space( nTamVar-Len(cTempVar) )	//-- Preenche a variável de retorno com espaços até o tamanho original
 		GetdRefresh()		//-- Força atualização da tela
 		lOK		:= .T.
 	EndIf
@@ -1425,7 +1439,9 @@ Static Function sfF3Opcoes(	cOpcoes	AS Character;
 
 	Local aOpcao									AS Array
 	Local aOpcoes									AS Array
-	Local nO			:= 0						AS Integer
+	Local cVar			:= ReadVar()				AS Character
+	Local nO										AS Integer
+	Local nTamVar									AS Integer
 	Local lOK			:= .F.						AS Logical
 
 	//-- Parâmetros da Rotina -------------------------------------------------
@@ -1441,9 +1457,10 @@ Static Function sfF3Opcoes(	cOpcoes	AS Character;
 	Next nO
 
 	cTitulo		:= AllTrim( StrDelChr(cTitulo,{':','?','¿'}) )
-	cMvPar		:= StrTran( &(ReadVar()) ,';')
+	nTamVar		:= Len(&(cVar))
+	cMvPar		:= StrTran( &(cVar) ,';')				//-- Remove os separadores ';'
 	nTam		:= Len(aOpcao[1])
-	nMaxElemRet	:= NoRound( ( Len(cMvPar)+1 ) / (nTam+1) , 0 ) //-- Faço o cálculo considerando que tem ; a mais entre os elementos
+	nMaxElemRet	:= NoRound( (nTamVar+1) / (nTam+1) , 0 ) //-- Faço o cálculo considerando que tem ; a mais entre os elementos
 	
 	// Chama funcao f_Opcoes
 	While .T.
@@ -1468,8 +1485,10 @@ Static Function sfF3Opcoes(	cOpcoes	AS Character;
 	EndDo
 
 	If lOK
-		aOpcoes		:= FWTxt2Array(cMvPar,nTam)
-		&(ReadVar()):= FWAToS(aOpcoes,';')
+		cMvPar	:= StrTran( cMvPar ,'*')					//-- Remove * adicionados pelo f_Opcoes
+		aOpcoes	:= FWTxt2Array(cMvPar,nTam)					//-- Converte em Array
+		cMvPar	:= FWAToS(aOpcoes,';')						//-- Recria a string de opções a partir do array com os separadores ;
+		&(cVar)	:= cMvPar + Space( nTamVar-Len(cMvPar) )	//-- Preenche a variável de retorno com espaços até o tamanho original
 		GetdRefresh()		//-- Força atualização da tela
 	EndIf
 
