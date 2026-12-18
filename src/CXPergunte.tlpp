@@ -6,7 +6,7 @@
 /*/{Protheus.doc} CXPergunte
 @autor			Cirilo Rocha
 @since			30/09/2025
-@version		1.51 (18/12/2026)
+@version		1.52 (18/12/2026)
 @url			https://github.com/cirilorocha/CXPergunte
 @description	Função para substituição da função padrão Pergunte(), usa exatamente os mesmos 
 					parâmetros, e aceita as perguntas passadas como array no 7ª parâmetro.
@@ -469,48 +469,41 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			ElseIf ValType(uF3) == 'C' ;
 			.And. .Not. Empty(uF3)	;
 
-				__cHlpAuxPerg := ucPergunta+'-'+StrZero(nX,2)
-				cTextoTmp	:= aTxtPerg[nX][nLang]
-				aEval({':','?','¿','Filtrar','Filtra','Filtrado','Filtrados','Filtrada','Filtradas'},{|x| cTextoTmp := UpStrTran(cTextoTmp,x,'')})
-				cTextoTmp	:= AllTrim( cTextoTmp )
-				uHlpTmp		:= StrTran(cHlpCombo,"%TITULO%",cTextoTmp)
-				Do Case
-					Case uF3 == 'COMBO'		;		//-- Combo MultiSeleção baseado em campo X3_CBOX
+				If uF3 == 'COMBO'		;		//-- Combo MultiSeleção baseado em campo X3_CBOX
+					
+					uF3	:= '#sfOpcaoSX3()'
+				EndIf
+				
+				If '=' $ uF3		;			//-- Formato "F=Fisica;J=Juridica"
+				.Or. Left(uF3,1) == '#' ;
 
-						cTextoTmp	:= StrTran( sfOpcaoSX3(cCnt01) , ';' , CRLF)
-						If Empty( cTextoTmp )	//-- Tratamento de erros
-							uF3	:= ''
+					__cHlpAuxPerg := ucPergunta+'-'+StrZero(nX,2)
+					cTextoTmp	:= aTxtPerg[nX][nLang]
+					aEval({':','?','¿','Filtrar','Filtra','Filtrado','Filtrados','Filtrada','Filtradas'},{|x| cTextoTmp := UpStrTran(cTextoTmp,x,'')})
+					cTextoTmp	:= AllTrim( cTextoTmp )
+					uHlpTmp		:= StrTran(cHlpCombo,"%TITULO%",cTextoTmp)
+
+					cFunMacro	:= AllTrim(uF3)
+					If Left( cFunMacro, 1 ) == '#'	//-- Executado
+						If Upper(cFunMacro) == '#SFOPCAOSX3()'	//-- Passou a função direto sem o campo, usa o campo setado no nX1_CNT01
+							uF3	:= sfOpcaoSX3(cCnt01)
 						Else
-							uHlpTmp		:= StrTran(uHlpTmp,"%OPCOES%",cTextoTmp)
-							If .Not. Empty(uHelp)		;	aAdd(uHelp,CRLF)	;	EndIf
-							aAdd(uHelp,uHlpTmp)
-
-							uF3	:= &('{|| sfF3Combo("'+cCnt01+'","'+aTxtPerg[nX][nLang]+'") }')
+							uF3	:= &( SubStr( cFunMacro, 2 ) )
 						EndIf
-					Case '=' $ uF3		;			//-- Formato "F=Fisica;J=Juridica"
-					.Or. Left(uF3,1) == '#' ;
-
-						cFunMacro	:= AllTrim(uF3)
-						If Left( cFunMacro, 1 ) == '#'	//-- Executado
-							If Upper(cFunMacro) == '#SFOPCAOSX3()'	//-- Passou a função direto sem o campo, usa o campo setado no nX1_CNT01
-								uF3	:= sfOpcaoSX3(cCnt01)
-							Else
-								uF3	:= &( SubStr( cFunMacro, 2 ) )
-							EndIf
+					EndIf
+					If Empty( uF3 )
+						If .Not. ( 'SFOPCAOSX3' $ Upper(cFunMacro) )	//-- A Função sfOpcaoSX3 já exibe as mensagens de erro
+							FwAlertError(	"ERRO: Retorno da função "+cFunMacro+" vazio. Pergunta: "+__cHlpAuxPerg, _MsgLinha_)
 						EndIf
-						If Empty( uF3 )
-							If .Not. ( 'SFOPCAOSX3' $ Upper(cFunMacro) )	//-- A Função sfOpcaoSX3 já exibe as mensagens de erro
-								FwAlertError(	"ERRO: Retorno da função "+cFunMacro+" vazio. Pergunta: "+__cHlpAuxPerg, _MsgLinha_)
-							EndIf
-						Else
-							cTextoTmp	:= StrTran(uF3,';',CRLF)
-							uHlpTmp		:= StrTran(uHlpTmp,"%OPCOES%",cTextoTmp)
-							If .Not. Empty(uHelp)		;	aAdd(uHelp,CRLF)	;	EndIf
-							aAdd(uHelp,uHlpTmp)
+					Else
+						cTextoTmp	:= StrTran(uF3,';',CRLF)
+						uHlpTmp		:= StrTran(uHlpTmp,"%OPCOES%",cTextoTmp)
+						If .Not. Empty(uHelp)		;	aAdd(uHelp,CRLF)	;	EndIf
+						aAdd(uHelp,uHlpTmp)
 
-							uF3	:= &('{|| sfF3Opcoes("'+uF3+'","'+aTxtPerg[nX][nLang]+'") }')
-						EndIf
-				EndCase
+						uF3	:= &('{|| sfF3Opcoes("'+uF3+'","'+aTxtPerg[nX][nLang]+'") }')
+					EndIf
+				EndIf
 			EndIf
 
 			aAdd(__aHelp,uHelp)
@@ -1353,66 +1346,6 @@ User Function CXSetMVValue(	aPergs	AS Variant	;	//01 aPergs
 	RestInter()				//-- Restaura variáveis públicas (MV_PAR##, INCLUI, ALTERA, ETC.)
 
 Return
-
-
-
-
-//-------------------------------------------------------------------------------------------------
-/*/{Protheus.doc} sfF3Combo
-@description	Exibe a caixa de seleção para combo baseado em campo do dicionário
-@autor			Cirilo Rocha
-@since			14/12/2026
-@obs			Montado de forma customizada para preencher no formato xx;yy;zz ao invéz de emendar tudo
--------------------------------------------------------------------------------------------------*/
-Static Function sfF3Combo(	cCampoF3	AS Character;
-						,	ucTitulo	AS Character;
-						)							AS Logical
-
-	//-- Declaração de Variáveis ----------------------------------------------
-	Local aSelecao		:= {}						AS Array
-	Local aTamSX3									AS Array
-	Local cReadVarBak	:= ReadVar()				AS Character
-	Local cVar										AS Character
-	Local cTempVar									AS Character
-	Local nMaxElemRet								AS Integer
-	Local nTamCpo									AS Integer
-	Local nTamVar									AS Integer
-	Local lOK			:= .F.						AS Logical
-
-	//-- Parâmetros da Rotina -------------------------------------------------
-	ParamType 0		VAR cCampoF3		AS Character		//-- OBRIGATÓRIO
-	//ucTitulo pode ser NIL mesmo
-
-	//-------------------------------------------------------------------------
-	aTamSX3		:= FwTamSX3(cCampoF3)
-	If Empty(aTamSX3)
-		FwAlertError(	"Campo "+cCampoF3+" NÃO encontrado!",_MsgLinha_)
-		Return .F.
-	EndIf
-
-	nTamCpo		:= aTamSX3[1]
-	cVar		:= 'c'+cCampoF3
-	SetPrvt(cVar)							//-- Crio a variável privada na própria função para proteção
-	__ReadVar	:= 'M->'+cVar
-	cTempVar	:= &(cReadVarBak)
-	nTamVar		:= Len(&(cReadVarBak))
-	&(cVar)		:= StrTran(cTempVar,';')	//-- Remove os separadores ';'
-	nMaxElemRet	:= NoRound( ( nTamVar+1 ) / (nTamCpo+1) , 0 )	//-- Faço o cálculo considerando que tem ; a mais entre os elementos
-	If ValType(ucTitulo) == 'C'
-		ucTitulo	:= AllTrim( StrDelChr(ucTitulo,{':','?','¿'}) )
-	EndIf
-
-	If fBoxCombo(cCampoF3,,ucTitulo,,nMaxElemRet)
-		cTempVar		:= StrTran( &(cVar) ,'*')						//-- Remove * adicionados pelo f_Opcoes
-		aSelecao		:= FWTxt2Array(cTempVar,nTamCpo)				//-- Converte em Array
-		cTempVar		:= FWAToS(aSelecao,';')							//-- Recria a string de opções a partir do array com os separadores ;
-		&(cReadVarBak)	:= cTempVar + Space( nTamVar-Len(cTempVar) )	//-- Preenche a variável de retorno com espaços até o tamanho original
-		GetdRefresh()		//-- Força atualização da tela
-		lOK		:= .T.
-	EndIf
-	__ReadVar	:= cReadVarBak
-
-Return lOK
 
 
 
