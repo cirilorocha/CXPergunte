@@ -6,7 +6,7 @@
 /*/{Protheus.doc} CXPergunte
 @autor			Cirilo Rocha
 @since			30/09/2025
-@version		1.52 (18/12/2026)
+@version		1.53 (21/12/2026)
 @url			https://github.com/cirilorocha/CXPergunte
 @description	Função para substituição da função padrão Pergunte(), usa exatamente os mesmos 
 					parâmetros, e aceita as perguntas passadas como array no 7ª parâmetro.
@@ -82,8 +82,8 @@ Static nX1_PICTURE	:=	42
 
 //-------------------------------------------------------------------------------------------------
 User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
-						,	lAsk		AS Logical	;	//02 lAsk
-						,	cTitle		AS Character;	//03 cTitle
+						,	ulAsk		AS Variant	;	//02 ulAsk (COMPATIBILIDADE CXPERGUNTA)
+						,	ucTitle		AS Variant	;	//03 ucTitle (COMPATIBILIDADE CXPERGUNTA)
 						,	lOnlyView	AS Logical	;	//04 lOnlyView	-- legado, sem uso aqui
 						,	oDlg		AS Object	;	//05 oDlg		-- legado, sem uso aqui
 						,	lUseProf	AS Logical	;	//06 lUseProf (def .T.)
@@ -170,15 +170,15 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 	
 	//-- Tratamento de conflito com a CXPergunta ------------------------------
 	If ValType(ucPergunta) == 'A'
-		Return U_CXPergunta(ucPergunta,lAsk,cTitle)		
+		Return U_CXPergunta(ucPergunta,ulAsk,ucTitle)		
 	EndIf
 
 	//-- Parâmetros da Rotina -------------------------------------------------
 	ParamType 0 	VAR ucPergunta		AS Character		Optional
-	Default lAsk		:= .T.
-	Default cTitle		:= 'Parâmetros'
+	ParamType 0 	VAR ulAsk			AS Logical			Optional Default .T.
+	ParamType 0 	VAR ucTitle			AS Character		Optional Default 'Parâmetros'
 	Default lOnlyView	:= .F.	//-- legado, sem uso aqui
-	Default oDlg		:= NIL	//-- legado, sem uso aqui
+//	Default oDlg		:= NIL	//-- legado, sem uso aqui
 	Default lUseProf	:= .T.
 	Default lBreakLine	:= .F.	//-- Quebra linha entre o título e a pergunte
 	Default lHasHelp	:= .T.	//-- Mostra Help
@@ -256,7 +256,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 			)
 
 	//-- Criação da tela ------------------------------------------------------
-	If lAsk
+	If ulAsk
 		
 		If lHasHelp
 			For nX := 1 to Len(aPergs)
@@ -289,7 +289,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 
 		oDlgModal	:= FWDialogModal():New()
 		oDlgModal:SetEscClose(.T.)
-		oDlgModal:setTitle(cTitle)
+		oDlgModal:setTitle(ucTitle)
 		nAlt	:= Len(aPergs)*_nIncLin_+60+IIf(lHasHelp,45,00)
 		nAlt	:= Min(nAlt,270)
 		oDlgModal:setSize(nAlt,270)
@@ -580,7 +580,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 	EndIf
 	
 	If		lOK				;
-	.Or.	.Not. lAsk		;	//-- Apenas carrega perguntas
+	.Or.	.Not. ulAsk		;	//-- Apenas carrega perguntas
 
 		//-- Salvo os valores atuais por causa da função VarUnref() que perde os valores
 		For nX := 1 to Len(aBkpVar)
