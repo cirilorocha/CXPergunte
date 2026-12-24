@@ -6,7 +6,7 @@
 /*/{Protheus.doc} CXPergunte
 @autor			Cirilo Rocha
 @since			30/09/2025
-@version		1.53 (21/12/2026)
+@version		1.54 (24/12/2026)
 @url			https://github.com/cirilorocha/CXPergunte
 @description	Função para substituição da função padrão Pergunte(), usa exatamente os mesmos 
 					parâmetros, e aceita as perguntas passadas como array no 7ª parâmetro.
@@ -537,7 +537,7 @@ User Function CXPergunte(	ucPergunta	AS Variant	;	//01 ucPergunta
 				oGet	:= tComboBox():New( nLinha,nCol,bBlkGet,__aCombos[nX][nLang],nLarg,nAltPad,oPrg,,,,,,.T.,oFonte,,.F.,/*bWhen*/,.T.,,,,cVar)
 			Else
 				bWhen := Iif(cGSC=='S',{|| .F. },{|| .T. })
-				oGet := tGet():New( nLinha,nCol,bBlkGet,oPrg,nLarg,nAltPad-03,cPict,bValid,,,oFonte,,,.T.,,,bWhen,,,,,,,cVar)
+				oGet := tGet():New( nLinha,nCol,bBlkGet,oPrg,nLarg,nAltPad-03,cPict,bValid,,,oFonte,,,.T.,,,bWhen,,,,,,,cVar,,,,.T.)
 				If ValType(uF3) == 'B'
 					oGet:bF3 := uF3
 				ElseIf ValType(uF3) == 'C' ;
